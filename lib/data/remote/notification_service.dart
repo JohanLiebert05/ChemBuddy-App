@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:uuid/uuid.dart';
@@ -29,6 +30,9 @@ class NotificationService {
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool ready = false;
+  AndroidScheduleMode _androidScheduleMode =
+      AndroidScheduleMode.inexactAllowWhileIdle;
+  Future<void>? _initializing;
 
   static const classChannel = AndroidNotificationDetails(
     'chem_buddy_classes',
@@ -80,15 +84,37 @@ class NotificationService {
     if (!_supported) {
       return;
     }
+    if (ready) {
+      return;
+    }
+    final inFlight = _initializing;
+    if (inFlight != null) {
+      await inFlight;
+      return;
+    }
+    final initialization = _initialize();
+    _initializing = initialization;
+    try {
+      await initialization;
+    } finally {
+      _initializing = null;
+    }
+  }
+
+  Future<void> _initialize() async {
     try {
       tzdata.initializeTimeZones();
-      tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
-    } catch (_) {
-      tzdata.initializeTimeZones();
-      // Fallback: Force IST timezone for Indian students
       try {
+        final localTimezone = await FlutterTimezone.getLocalTimezone();
+        tz.setLocalLocation(tz.getLocation(localTimezone));
+      } catch (e) {
+        debugPrint(
+          '[NotificationService] Device timezone unavailable; using Asia/Kolkata fallback: $e',
+        );
         tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
-      } catch (_) {}
+      }
+    } catch (e) {
+      debugPrint('[NotificationService] Timezone initialization failed: $e');
     }
 
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -111,7 +137,7 @@ class NotificationService {
     );
     try {
       await _plugin.initialize(
-        InitializationSettings(android: android, iOS: darwin),
+        InitializationSettings(android: android, iOS: darwin, macOS: darwin),
         onDidReceiveNotificationResponse:
             NotificationService.handleAttendanceAction,
         onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
@@ -172,6 +198,18 @@ class NotificationService {
             '[NotificationService] Exact alarm permission request: $e',
           );
         }
+        try {
+          final canScheduleExact = await androidPlugin
+              .canScheduleExactNotifications();
+          _androidScheduleMode = canScheduleExact == true
+              ? AndroidScheduleMode.exactAllowWhileIdle
+              : AndroidScheduleMode.inexactAllowWhileIdle;
+        } catch (e) {
+          _androidScheduleMode = AndroidScheduleMode.inexactAllowWhileIdle;
+          debugPrint(
+            '[NotificationService] Exact alarm status unavailable; using inexact scheduling: $e',
+          );
+        }
       }
       ready = true;
       debugPrint(
@@ -187,15 +225,96 @@ class NotificationService {
     if (!_supported) {
       return false;
     }
+    if (!ready) {
+      await init();
+    }
+    if (!ready) {
+      return false;
+    }
     final android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
-    final granted = await android?.requestNotificationsPermission() ?? true;
-    try {
-      await android?.requestExactAlarmsPermission();
-    } catch (_) {}
-    return granted;
+    if (android != null) {
+      final granted = await android.requestNotificationsPermission() ?? false;
+      try {
+        await android.requestExactAlarmsPermission();
+        final canScheduleExact = await android.canScheduleExactNotifications();
+        _androidScheduleMode = canScheduleExact == true
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle;
+      } catch (e) {
+        _androidScheduleMode = AndroidScheduleMode.inexactAllowWhileIdle;
+        debugPrint(
+          '[NotificationService] Exact alarm permission unavailable; using inexact scheduling: $e',
+        );
+      }
+      return granted;
+    }
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    if (ios != null) {
+      return await ios.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
+          false;
+    }
+    final macos = _plugin
+        .resolvePlatformSpecificImplementation<
+          MacOSFlutterLocalNotificationsPlugin
+        >();
+    if (macos != null) {
+      return await macos.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
+          false;
+    }
+    return false;
+  }
+
+  Future<void> _ensureDeliveryAvailable() async {
+    if (!_supported) {
+      throw UnsupportedError(
+        'Local notifications are not supported on this platform.',
+      );
+    }
+    if (!ready) {
+      await init();
+    }
+    if (!ready) {
+      throw StateError('ChemBuddy could not initialize local notifications.');
+    }
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android != null && await android.areNotificationsEnabled() == false) {
+      throw StateError(
+        'Notifications are blocked for ChemBuddy. Allow them in system settings.',
+      );
+    }
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    final macos = _plugin
+        .resolvePlatformSpecificImplementation<
+          MacOSFlutterLocalNotificationsPlugin
+        >();
+    final applePermissions = ios != null
+        ? await ios.checkPermissions()
+        : await macos?.checkPermissions();
+    if ((ios != null || macos != null) && applePermissions?.isEnabled != true) {
+      throw StateError(
+        'Notifications are blocked for ChemBuddy. Allow them in system settings.',
+      );
+    }
   }
 
   static Future<void> handleAttendanceAction(
@@ -233,10 +352,7 @@ class NotificationService {
     } catch (_) {}
 
     final active = HiveBoxes.activeAccount;
-    if (active == null ||
-        active == 'guest' ||
-        active.startsWith('guest:') ||
-        data['account'] != active) {
+    if (active == null || data['account'] != active) {
       return;
     }
 
@@ -316,12 +432,7 @@ class NotificationService {
     String? testSubjectId,
     String? testSubjectName,
   }) async {
-    if (!_supported) {
-      return;
-    }
-    if (!ready) {
-      await init();
-    }
+    await _ensureDeliveryAvailable();
     debugPrint('[NotificationService] Triggering test notification');
     const androidDetails = AndroidNotificationDetails(
       'chem_buddy_classes',
@@ -378,9 +489,7 @@ class NotificationService {
   Future<void> sendTestPsychologyFactNotification({
     PsychologyFact? fact,
   }) async {
-    if (!ready) {
-      await init();
-    }
+    await _ensureDeliveryAvailable();
     final pFact = fact ?? PsychologyFactsService.instance.getTodayFact();
     final title = '${pFact.emoji} Psychology Fact: ${pFact.title}';
     final body = '${pFact.fact}\n\n💡 Insight: ${pFact.takeaway}';
@@ -430,7 +539,7 @@ class NotificationService {
       await init();
     }
     if (!ready) {
-      return;
+      throw StateError('ChemBuddy could not initialize local notifications.');
     }
     await _plugin.cancelAll();
     if (!prefs.enabled) {
@@ -512,7 +621,9 @@ class NotificationService {
     // Sem 1 / Sem 3 manual subject selection banter nudge when subjects are empty
     final profileRaw = LocalStore().getProfile();
     final sem = (profileRaw?['semester'] as num?)?.toInt() ?? 1;
-    if ((sem == 1 || sem == 3) && (subjects == null || subjects.isEmpty)) {
+    if (prefs.studyReminders &&
+        (sem == 1 || sem == 3) &&
+        (subjects == null || subjects.isEmpty)) {
       scheduledCount += await _scheduleMissingSubjectsBanter(sem);
     }
 
@@ -530,63 +641,51 @@ class NotificationService {
   static const List<({String title, String body})> wittyStudyBanter = [
     (
       title: '⚗️ Activation Energy Check',
-      body:
-          'Scrolling reels is exothermic, opening your notes is endothermic. Be your own catalyst — 10 minutes of ChemBuddy now!',
+      body: 'Scrolling reels is exothermic, opening your notes is endothermic. Be your own catalyst — 10 minutes of ChemBuddy now!',
     ),
     (
       title: '🧪 Your Syllabus Is Not a Noble Gas',
-      body:
-          'It will not stay inert until exam week. Open one deck or mechanism before entropy wins.',
+      body: 'It will not stay inert until exam week. Open one deck or mechanism before entropy wins.',
     ),
     (
       title: '⚡ SN2 Backside Attack Incoming',
-      body:
-          'Surprise vivas hit with 100% Walden inversion when you skip revision. Knock out 5 flashcards right now.',
+      body: 'Surprise vivas hit with 100% Walden inversion when you skip revision. Knock out 5 flashcards right now.',
     ),
     (
       title: '🔥 Gibbs Free Energy of Procrastination',
-      body:
-          'Delta G is negative for watching one more video, but Delta H of exam-night panic is off the charts. Study 15 mins!',
+      body: 'Delta G is negative for watching one more video, but Delta H of exam-night panic is off the charts. Study 15 mins!',
     ),
     (
       title: '🔬 Resonance-Stabilized Excuses',
-      body:
-          '"I\'ll study after dinner" has more resonance structures than phenanthrene. Break the loop and run a quick quiz.',
+      body: '"I\'ll study after dinner" has more resonance structures than phenanthrene. Break the loop and run a quick quiz.',
     ),
     (
       title: '🧲 Le Chatelier\'s Principle Applies to Exams',
-      body:
-          'When exam pressure increases, equilibrium shifts toward whoever actually revised. Do one topic today.',
+      body: 'When exam pressure increases, equilibrium shifts toward whoever actually revised. Do one topic today.',
     ),
     (
       title: '💎 Zero-Order Effort = Zero-Order Marks',
-      body:
-          'Rate = k[Focus]. Even a single 10-minute session keeps your reaction rate alive. Jump in!',
+      body: 'Rate = k[Focus]. Even a single 10-minute session keeps your reaction rate alive. Jump in!',
     ),
     (
       title: '🌀 Entropy Alert on Your Desk',
-      body:
-          'Your unopened textbook is achieving maximum disorder. Restore some crystal-lattice discipline with a quick review.',
+      body: 'Your unopened textbook is achieving maximum disorder. Restore some crystal-lattice discipline with a quick review.',
     ),
     (
       title: '🧫 Pericyclic Reality Check',
-      body:
-          'Woodward-Hoffmann rules won\'t telepathically diffuse into your brain by osmosis. Open the FMO workbench!',
+      body: 'Woodward-Hoffmann rules won\'t telepathically diffuse into your brain by osmosis. Open the FMO workbench!',
     ),
     (
       title: '🎯 Half-Life of Yesterday\'s Lecture',
-      body:
-          'Without active recall, today\'s notes decay faster than Carbon-11. Lock them in with 5 flashcards.',
+      body: 'Without active recall, today\'s notes decay faster than Carbon-11. Lock them in with 5 flashcards.',
     ),
     (
       title: '☕ Catalyst Needed?',
-      body:
-          'Your coffee has done its part. Now let\'s lower the activation barrier on Organic or Inorganic Chemistry.',
+      body: 'Your coffee has done its part. Now let\'s lower the activation barrier on Organic or Inorganic Chemistry.',
     ),
     (
       title: '📊 Spectrum of Productivity',
-      body:
-          'Strong broad peak at 3400 cm-1: that\'s you sighing at the syllabus. Open Spectroscopy Hub and crush one problem.',
+      body: 'Strong broad peak at 3400 cm-1: that\'s you sighing at the syllabus. Open Spectroscopy Hub and crush one problem.',
     ),
   ];
 
@@ -645,7 +744,7 @@ class NotificationService {
           android: flashcardChannel,
           iOS: DarwinNotificationDetails(),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: _androidScheduleMode,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
       );
@@ -677,7 +776,7 @@ class NotificationService {
           android: classChannel,
           iOS: DarwinNotificationDetails(),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: _androidScheduleMode,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
       );
@@ -690,12 +789,9 @@ class NotificationService {
     int? semester,
     bool missingSubjects = false,
   }) async {
-    if (!ready) return;
+    await _ensureDeliveryAvailable();
     final quip = (missingSubjects && (semester == 1 || semester == 3))
-        ? buildMissingSubjectsBanter(
-            semester!,
-            variant: DateTime.now().second,
-          )
+        ? buildMissingSubjectsBanter(semester!, variant: DateTime.now().second)
         : pickStudyBanter(DateTime.now().second);
     await _plugin.show(
       77999,
@@ -756,7 +852,7 @@ class NotificationService {
           android: flashcardChannel,
           iOS: DarwinNotificationDetails(),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: _androidScheduleMode,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
       );
@@ -932,7 +1028,7 @@ class NotificationService {
           iOS: iosAdvanceReminder,
         ),
         payload: advancePayload,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: _androidScheduleMode,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
@@ -1006,7 +1102,7 @@ class NotificationService {
           iOS: iosAttendance,
         ),
         payload: payload,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: _androidScheduleMode,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
@@ -1145,7 +1241,7 @@ class NotificationService {
           android: dailyChannel,
           iOS: DarwinNotificationDetails(),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: _androidScheduleMode,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
@@ -1196,7 +1292,7 @@ class NotificationService {
           iOS: DarwinNotificationDetails(),
         ),
         payload: payload,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: _androidScheduleMode,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
       );
@@ -1280,7 +1376,7 @@ class NotificationService {
         android: deadlineChannel,
         iOS: DarwinNotificationDetails(),
       ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: _androidScheduleMode,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
     );
@@ -1303,7 +1399,7 @@ class NotificationService {
         android: deadlineChannel,
         iOS: DarwinNotificationDetails(),
       ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: _androidScheduleMode,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
     );

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:chem_buddy/core/theme/app_theme.dart';
+import 'package:chem_buddy/core/theme/appearance.dart';
 import 'package:chem_buddy/presentation/providers/app_providers.dart';
 import 'package:chem_buddy/presentation/shell/main_shell.dart';
 import 'package:chem_buddy/presentation/screens/ask_chembuddy_screen.dart';
@@ -48,6 +50,122 @@ void main() {
   }
 
   group('Bottom Navigation Bar Stability & Rapid Switch Tests', () {
+    testWidgets(
+      'Standard Material mode keeps bottom navigation usable without glass blur',
+      (tester) async {
+        tester.view.physicalSize = const Size(1080, 2400);
+        tester.view.devicePixelRatio = 2.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.fromAppearance(
+                const Appearance(liquidGlass: false),
+                useGoogleFonts: false,
+              ),
+              home: const MainShell(),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        final navigation = find.byKey(
+          const ValueKey('main-shell-bottom-navigation'),
+        );
+        expect(navigation, findsOneWidget);
+        expect(
+          find.descendant(
+            of: navigation,
+            matching: find.byType(BackdropFilter),
+          ),
+          findsNothing,
+        );
+
+        await tester.tap(find.text('Classes').last);
+        await tester.pumpAndSettle();
+        final stack = tester.widget<IndexedStack>(find.byType(IndexedStack));
+        expect(stack.index, 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Liquid Glass bubble stays rendered across all reachable tabs',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.fromAppearance(
+                const Appearance(),
+                useGoogleFonts: false,
+              ),
+              home: const MainShell(),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        final navigation = find.byKey(
+          const ValueKey('main-shell-bottom-navigation'),
+        );
+        expect(
+          find.descendant(
+            of: navigation,
+            matching: find.byKey(const ValueKey('liquid-glass-tab-bubble')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: navigation,
+            matching: find.byType(BackdropFilter),
+          ),
+          findsNWidgets(2),
+        );
+
+        const tabs = [
+          ('Classes', 1),
+          ('Ask AI', 2),
+          ('Library', 3),
+          ('Profile', 4),
+          ('Home', 0),
+          ('Library', 3),
+          ('Classes', 1),
+          ('Profile', 4),
+          ('Ask AI', 2),
+          ('Home', 0),
+        ];
+        final shellStack = find
+            .descendant(
+              of: find.byType(MainShell),
+              matching: find.byType(IndexedStack),
+            )
+            .first;
+        for (final (label, index) in tabs) {
+          await tester.tap(
+            find.descendant(of: navigation, matching: find.text(label)),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(tester.widget<IndexedStack>(shellStack).index, index);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+
     testWidgets(
       '1. Rapidly switches tabs 30+ times in a row without crashing or throwing duplicate key errors',
       (tester) async {

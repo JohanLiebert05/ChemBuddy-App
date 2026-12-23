@@ -61,7 +61,7 @@ enum EvidenceLevel {
 
 enum QuestionOrigin {
   exactHistorical('Exact Historical Question'),
-  adaptedHistorical('Adapted Historical Question'),
+  adaptedHistorical('Historically Recurring Question'),
   syllabusGenerated('Newly Generated Syllabus Question');
 
   const QuestionOrigin(this.label);
@@ -73,12 +73,12 @@ enum PaperStrategy {
   highPriorityPredicted(
     'PAPER 01',
     'High-Priority Predicted Paper',
-    'Focuses on concepts with the strongest multi-year historical evidence and marks weight.',
+    'Prioritizes questions with the strongest recurrence in uploaded papers; not a guarantee of future exam content.',
   ),
   historicalPattern(
     'PAPER 02',
     'Historical Examination Pattern',
-    'Mirrors the exact section structure, marks split, and question-type mix of past papers.',
+    'Uses source-extracted questions and the sections recorded in uploaded papers.',
   ),
   conceptualUnderstanding(
     'PAPER 03',
@@ -87,18 +87,18 @@ enum PaperStrategy {
   ),
   completeSyllabus(
     'PAPER 04',
-    'Complete Syllabus Coverage',
-    'Balances the full official syllabus, including less-frequently tested high-value units.',
+    'Uploaded Question Coverage',
+    'Prioritizes less-repeated extracted questions; coverage is limited to uploaded papers.',
   ),
   advancedChallenging(
     'PAPER 05',
     'Advanced & Challenging Paper',
-    'Targets analytical problems, multi-step reaction mechanisms, and rigorous numericals.',
+    'Prioritizes higher-mark source questions without changing their wording or marks.',
   ),
   comprehensiveMock(
     'PAPER 06',
     'Comprehensive Mock Examination',
-    'Combines recurring historical patterns, core fundamentals, and mixed exam formats.',
+    'Samples the available source questions in a mixed order; total marks may be below the target.',
   );
 
   const PaperStrategy(this.code, this.title, this.description);
@@ -208,9 +208,7 @@ class ExamDocument {
     'stage': stage.name,
     'error_message': errorMessage,
     'inferred_year': inferredYear,
-    'extracted_page_texts': extractedPageTexts.map(
-      (k, v) => MapEntry('$k', v),
-    ),
+    'extracted_page_texts': extractedPageTexts.map((k, v) => MapEntry('$k', v)),
   };
 
   factory ExamDocument.fromJson(Map<String, dynamic> json) {
@@ -384,7 +382,9 @@ class RepeatedQuestionCluster {
             .toList(),
         sourceRefs: (json['source_refs'] as List? ?? [])
             .whereType<Map>()
-            .map((e) => QuestionSourceRef.fromJson(Map<String, dynamic>.from(e)))
+            .map(
+              (e) => QuestionSourceRef.fromJson(Map<String, dynamic>.from(e)),
+            )
             .toList(),
       );
 }
@@ -491,40 +491,39 @@ class HistoricalAnalysisReport {
     'uncovered_syllabus_topics': uncoveredSyllabusTopics,
   };
 
-  factory HistoricalAnalysisReport.fromJson(Map<String, dynamic> json) =>
-      HistoricalAnalysisReport(
-        analyzedAt:
-            DateTime.tryParse('${json['analyzed_at'] ?? ''}') ?? DateTime.now(),
-        totalPapers: (json['total_papers'] as num?)?.toInt() ?? 0,
-        yearsCovered: (json['years_covered'] as List? ?? [])
-            .map((e) => (e as num).toInt())
-            .toList(),
-        totalQuestions: (json['total_questions'] as num?)?.toInt() ?? 0,
-        repeatedClusters: (json['repeated_clusters'] as List? ?? [])
-            .whereType<Map>()
-            .map(
-              (e) =>
-                  RepeatedQuestionCluster.fromJson(Map<String, dynamic>.from(e)),
-            )
-            .toList(),
-        topicStats: (json['topic_stats'] as List? ?? [])
-            .whereType<Map>()
-            .map((e) => TopicTrendStat.fromJson(Map<String, dynamic>.from(e)))
-            .toList(),
-        chapterMarks: (json['chapter_marks'] as Map? ?? {}).map(
-          (k, v) => MapEntry('$k', (v as num).toInt()),
-        ),
-        sectionMarks: (json['section_marks'] as Map? ?? {}).map(
-          (k, v) => MapEntry('$k', (v as num).toInt()),
-        ),
-        typeDistribution: (json['type_distribution'] as Map? ?? {}).map(
-          (k, v) => MapEntry('$k', (v as num).toInt()),
-        ),
-        uncoveredSyllabusTopics:
-            (json['uncovered_syllabus_topics'] as List? ?? [])
-                .map((e) => '$e')
-                .toList(),
-      );
+  factory HistoricalAnalysisReport.fromJson(
+    Map<String, dynamic> json,
+  ) => HistoricalAnalysisReport(
+    analyzedAt:
+        DateTime.tryParse('${json['analyzed_at'] ?? ''}') ?? DateTime.now(),
+    totalPapers: (json['total_papers'] as num?)?.toInt() ?? 0,
+    yearsCovered: (json['years_covered'] as List? ?? [])
+        .map((e) => (e as num).toInt())
+        .toList(),
+    totalQuestions: (json['total_questions'] as num?)?.toInt() ?? 0,
+    repeatedClusters: (json['repeated_clusters'] as List? ?? [])
+        .whereType<Map>()
+        .map(
+          (e) => RepeatedQuestionCluster.fromJson(Map<String, dynamic>.from(e)),
+        )
+        .toList(),
+    topicStats: (json['topic_stats'] as List? ?? [])
+        .whereType<Map>()
+        .map((e) => TopicTrendStat.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    chapterMarks: (json['chapter_marks'] as Map? ?? {}).map(
+      (k, v) => MapEntry('$k', (v as num).toInt()),
+    ),
+    sectionMarks: (json['section_marks'] as Map? ?? {}).map(
+      (k, v) => MapEntry('$k', (v as num).toInt()),
+    ),
+    typeDistribution: (json['type_distribution'] as Map? ?? {}).map(
+      (k, v) => MapEntry('$k', (v as num).toInt()),
+    ),
+    uncoveredSyllabusTopics: (json['uncovered_syllabus_topics'] as List? ?? [])
+        .map((e) => '$e')
+        .toList(),
+  );
 }
 
 class ProbableQuestion {
@@ -607,7 +606,9 @@ class ProbableQuestion {
             .toList(),
         sourceRefs: (json['source_refs'] as List? ?? [])
             .whereType<Map>()
-            .map((e) => QuestionSourceRef.fromJson(Map<String, dynamic>.from(e)))
+            .map(
+              (e) => QuestionSourceRef.fromJson(Map<String, dynamic>.from(e)),
+            )
             .toList(),
       );
 }
@@ -625,6 +626,8 @@ class GeneratedExamQuestion {
     required this.markingScheme,
     this.internalChoice,
     this.equations = const [],
+    this.sourceRefs = const [],
+    this.answerSourceRefs = const [],
   });
 
   final String number;
@@ -638,6 +641,8 @@ class GeneratedExamQuestion {
   final String suggestedAnswer;
   final List<String> markingScheme;
   final List<String> equations;
+  final List<QuestionSourceRef> sourceRefs;
+  final List<QuestionSourceRef> answerSourceRefs;
 
   Map<String, dynamic> toJson() => {
     'number': number,
@@ -651,30 +656,41 @@ class GeneratedExamQuestion {
     'suggested_answer': suggestedAnswer,
     'marking_scheme': markingScheme,
     'equations': equations,
+    'source_refs': sourceRefs.map((e) => e.toJson()).toList(),
+    'answer_source_refs': answerSourceRefs.map((e) => e.toJson()).toList(),
   };
 
-  factory GeneratedExamQuestion.fromJson(Map<String, dynamic> json) =>
-      GeneratedExamQuestion(
-        number: '${json['number'] ?? 'Q1'}',
-        section: '${json['section'] ?? 'Section A'}',
-        question: '${json['question'] ?? ''}',
-        marks: (json['marks'] as num?)?.toInt() ?? 5,
-        type: ExamQuestionType.values.firstWhere(
-          (e) => e.name == '${json['type']}',
-          orElse: () => ExamQuestionType.shortAnswer,
-        ),
-        topic: '${json['topic'] ?? ''}',
-        origin: QuestionOrigin.values.firstWhere(
-          (e) => e.name == '${json['origin']}',
-          orElse: () => QuestionOrigin.adaptedHistorical,
-        ),
-        internalChoice: json['internal_choice'] as String?,
-        suggestedAnswer: '${json['suggested_answer'] ?? ''}',
-        markingScheme: (json['marking_scheme'] as List? ?? [])
-            .map((e) => '$e')
-            .toList(),
-        equations: (json['equations'] as List? ?? []).map((e) => '$e').toList(),
-      );
+  factory GeneratedExamQuestion.fromJson(
+    Map<String, dynamic> json,
+  ) => GeneratedExamQuestion(
+    number: '${json['number'] ?? 'Q1'}',
+    section: '${json['section'] ?? 'Section A'}',
+    question: '${json['question'] ?? ''}',
+    marks: (json['marks'] as num?)?.toInt() ?? 5,
+    type: ExamQuestionType.values.firstWhere(
+      (e) => e.name == '${json['type']}',
+      orElse: () => ExamQuestionType.shortAnswer,
+    ),
+    topic: '${json['topic'] ?? ''}',
+    origin: QuestionOrigin.values.firstWhere(
+      (e) => e.name == '${json['origin']}',
+      orElse: () => QuestionOrigin.adaptedHistorical,
+    ),
+    internalChoice: json['internal_choice'] as String?,
+    suggestedAnswer: '${json['suggested_answer'] ?? ''}',
+    markingScheme: (json['marking_scheme'] as List? ?? [])
+        .map((e) => '$e')
+        .toList(),
+    equations: (json['equations'] as List? ?? []).map((e) => '$e').toList(),
+    sourceRefs: (json['source_refs'] as List? ?? [])
+        .whereType<Map>()
+        .map((e) => QuestionSourceRef.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    answerSourceRefs: (json['answer_source_refs'] as List? ?? [])
+        .whereType<Map>()
+        .map((e) => QuestionSourceRef.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+  );
 }
 
 class GeneratedExamPaper {
@@ -779,6 +795,7 @@ class ExamAttemptRecord {
     required this.maxMarks,
     required this.weakTopics,
     required this.recommendedRevision,
+    this.unscoredQuestions = const [],
   });
 
   final String id;
@@ -794,6 +811,7 @@ class ExamAttemptRecord {
   final int maxMarks;
   final List<String> weakTopics;
   final List<String> recommendedRevision;
+  final List<String> unscoredQuestions;
 
   double get percentage =>
       maxMarks > 0 ? (totalEstimatedMarks / maxMarks) * 100.0 : 0.0;
@@ -812,36 +830,38 @@ class ExamAttemptRecord {
     'max_marks': maxMarks,
     'weak_topics': weakTopics,
     'recommended_revision': recommendedRevision,
+    'unscored_questions': unscoredQuestions,
   };
 
-  factory ExamAttemptRecord.fromJson(Map<String, dynamic> json) =>
-      ExamAttemptRecord(
-        id: '${json['id'] ?? ''}',
-        projectId: '${json['project_id'] ?? ''}',
-        paperId: '${json['paper_id'] ?? ''}',
-        paperTitle: '${json['paper_title'] ?? ''}',
-        startedAt:
-            DateTime.tryParse('${json['started_at'] ?? ''}') ?? DateTime.now(),
-        submittedAt:
-            DateTime.tryParse('${json['submitted_at'] ?? ''}') ??
-            DateTime.now(),
-        durationSeconds: (json['duration_seconds'] as num?)?.toInt() ?? 0,
-        answers: (json['answers'] as Map? ?? {}).map(
-          (k, v) => MapEntry('$k', '$v'),
-        ),
-        questionScores: (json['question_scores'] as Map? ?? {}).map(
-          (k, v) => MapEntry('$k', (v as num).toDouble()),
-        ),
-        totalEstimatedMarks:
-            (json['total_estimated_marks'] as num?)?.toDouble() ?? 0.0,
-        maxMarks: (json['max_marks'] as num?)?.toInt() ?? 70,
-        weakTopics: (json['weak_topics'] as List? ?? [])
-            .map((e) => '$e')
-            .toList(),
-        recommendedRevision: (json['recommended_revision'] as List? ?? [])
-            .map((e) => '$e')
-            .toList(),
-      );
+  factory ExamAttemptRecord.fromJson(
+    Map<String, dynamic> json,
+  ) => ExamAttemptRecord(
+    id: '${json['id'] ?? ''}',
+    projectId: '${json['project_id'] ?? ''}',
+    paperId: '${json['paper_id'] ?? ''}',
+    paperTitle: '${json['paper_title'] ?? ''}',
+    startedAt:
+        DateTime.tryParse('${json['started_at'] ?? ''}') ?? DateTime.now(),
+    submittedAt:
+        DateTime.tryParse('${json['submitted_at'] ?? ''}') ?? DateTime.now(),
+    durationSeconds: (json['duration_seconds'] as num?)?.toInt() ?? 0,
+    answers: (json['answers'] as Map? ?? {}).map(
+      (k, v) => MapEntry('$k', '$v'),
+    ),
+    questionScores: (json['question_scores'] as Map? ?? {}).map(
+      (k, v) => MapEntry('$k', (v as num).toDouble()),
+    ),
+    totalEstimatedMarks:
+        (json['total_estimated_marks'] as num?)?.toDouble() ?? 0.0,
+    maxMarks: (json['max_marks'] as num?)?.toInt() ?? 70,
+    weakTopics: (json['weak_topics'] as List? ?? []).map((e) => '$e').toList(),
+    recommendedRevision: (json['recommended_revision'] as List? ?? [])
+        .map((e) => '$e')
+        .toList(),
+    unscoredQuestions: (json['unscored_questions'] as List? ?? [])
+        .map((e) => '$e')
+        .toList(),
+  );
 }
 
 class ExamIntelligenceProject {
@@ -955,57 +975,51 @@ class ExamIntelligenceProject {
     'attempts': attempts.map((e) => e.toJson()).toList(),
   };
 
-  factory ExamIntelligenceProject.fromJson(Map<String, dynamic> json) =>
-      ExamIntelligenceProject(
-        id: '${json['id'] ?? ''}',
-        userId: json['user_id'] as String?,
-        examName: '${json['exam_name'] ?? 'Semester Examination'}',
-        subject: '${json['subject'] ?? 'Chemistry'}',
-        university: '${json['university'] ?? ''}',
-        degree: '${json['degree'] ?? 'MSc Chemistry'}',
-        semester: '${json['semester'] ?? 'Sem 1'}',
-        targetYear: (json['target_year'] as num?)?.toInt() ?? DateTime.now().year,
-        totalMarks: (json['total_marks'] as num?)?.toInt() ?? 70,
-        durationMinutes: (json['duration_minutes'] as num?)?.toInt() ?? 180,
-        syllabusText: '${json['syllabus_text'] ?? ''}',
-        patternNotes: '${json['pattern_notes'] ?? ''}',
-        createdAt:
-            DateTime.tryParse('${json['created_at'] ?? ''}') ?? DateTime.now(),
-        updatedAt:
-            DateTime.tryParse('${json['updated_at'] ?? ''}') ?? DateTime.now(),
-        documents: (json['documents'] as List? ?? [])
-            .whereType<Map>()
-            .map((e) => ExamDocument.fromJson(Map<String, dynamic>.from(e)))
-            .toList(),
-        extractedQuestions: (json['extracted_questions'] as List? ?? [])
-            .whereType<Map>()
-            .map(
-              (e) =>
-                  ExtractedExamQuestion.fromJson(Map<String, dynamic>.from(e)),
-            )
-            .toList(),
-        analysis: json['analysis'] is Map
-            ? HistoricalAnalysisReport.fromJson(
-                Map<String, dynamic>.from(json['analysis'] as Map),
-              )
-            : null,
-        probableQuestions: (json['probable_questions'] as List? ?? [])
-            .whereType<Map>()
-            .map(
-              (e) => ProbableQuestion.fromJson(Map<String, dynamic>.from(e)),
-            )
-            .toList(),
-        generatedPapers: (json['generated_papers'] as List? ?? [])
-            .whereType<Map>()
-            .map(
-              (e) => GeneratedExamPaper.fromJson(Map<String, dynamic>.from(e)),
-            )
-            .toList(),
-        attempts: (json['attempts'] as List? ?? [])
-            .whereType<Map>()
-            .map(
-              (e) => ExamAttemptRecord.fromJson(Map<String, dynamic>.from(e)),
-            )
-            .toList(),
-      );
+  factory ExamIntelligenceProject.fromJson(
+    Map<String, dynamic> json,
+  ) => ExamIntelligenceProject(
+    id: '${json['id'] ?? ''}',
+    userId: json['user_id'] as String?,
+    examName: '${json['exam_name'] ?? 'Semester Examination'}',
+    subject: '${json['subject'] ?? 'Chemistry'}',
+    university: '${json['university'] ?? ''}',
+    degree: '${json['degree'] ?? 'MSc Chemistry'}',
+    semester: '${json['semester'] ?? 'Sem 1'}',
+    targetYear: (json['target_year'] as num?)?.toInt() ?? DateTime.now().year,
+    totalMarks: (json['total_marks'] as num?)?.toInt() ?? 70,
+    durationMinutes: (json['duration_minutes'] as num?)?.toInt() ?? 180,
+    syllabusText: '${json['syllabus_text'] ?? ''}',
+    patternNotes: '${json['pattern_notes'] ?? ''}',
+    createdAt:
+        DateTime.tryParse('${json['created_at'] ?? ''}') ?? DateTime.now(),
+    updatedAt:
+        DateTime.tryParse('${json['updated_at'] ?? ''}') ?? DateTime.now(),
+    documents: (json['documents'] as List? ?? [])
+        .whereType<Map>()
+        .map((e) => ExamDocument.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    extractedQuestions: (json['extracted_questions'] as List? ?? [])
+        .whereType<Map>()
+        .map(
+          (e) => ExtractedExamQuestion.fromJson(Map<String, dynamic>.from(e)),
+        )
+        .toList(),
+    analysis: json['analysis'] is Map
+        ? HistoricalAnalysisReport.fromJson(
+            Map<String, dynamic>.from(json['analysis'] as Map),
+          )
+        : null,
+    probableQuestions: (json['probable_questions'] as List? ?? [])
+        .whereType<Map>()
+        .map((e) => ProbableQuestion.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    generatedPapers: (json['generated_papers'] as List? ?? [])
+        .whereType<Map>()
+        .map((e) => GeneratedExamPaper.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    attempts: (json['attempts'] as List? ?? [])
+        .whereType<Map>()
+        .map((e) => ExamAttemptRecord.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+  );
 }

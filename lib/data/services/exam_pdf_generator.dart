@@ -66,7 +66,10 @@ class ExamPdfGenerator {
     doc.documentInformation.author = 'ChemBuddy Exam Intelligence';
     doc.documentInformation.subject = _pdfSafeText(paper.subject);
     _appendQuestionPaper(doc, paper);
-    _stampFooters(doc, _pdfSafeText('${paper.subject} | ${paper.strategy.code}'));
+    _stampFooters(
+      doc,
+      _pdfSafeText('${paper.subject} | ${paper.strategy.code}'),
+    );
     final bytes = Uint8List.fromList(doc.saveSync());
     doc.dispose();
     return bytes;
@@ -91,12 +94,16 @@ class ExamPdfGenerator {
   /// Generates a combined PDF containing multiple predicted question papers.
   static Uint8List generateCombinedPapersPdf(List<GeneratedExamPaper> papers) {
     final doc = sf.PdfDocument();
-    doc.documentInformation.title = 'ChemBuddy Combined Predicted Question Papers';
+    doc.documentInformation.title =
+        'ChemBuddy Combined Predicted Question Papers';
     doc.documentInformation.author = 'ChemBuddy Exam Intelligence';
     for (final p in papers) {
       _appendQuestionPaper(doc, p);
     }
-    _stampFooters(doc, 'ChemBuddy Exam Intelligence | Combined Practice Papers');
+    _stampFooters(
+      doc,
+      'ChemBuddy Exam Intelligence | Combined Practice Papers',
+    );
     final bytes = Uint8List.fromList(doc.saveSync());
     doc.dispose();
     return bytes;
@@ -216,12 +223,21 @@ class ExamPdfGenerator {
         safe,
         fSmall,
         brush: muted,
-        bounds: Rect.fromLTWH(marginX + 6, y, contentW - 8, measured.height + 4),
+        bounds: Rect.fromLTWH(
+          marginX + 6,
+          y,
+          contentW - 8,
+          measured.height + 4,
+        ),
       );
       y += measured.height + 3;
     }
     y += 8;
-    page.graphics.drawLine(rulePen, Offset(marginX, y), Offset(marginX + contentW, y));
+    page.graphics.drawLine(
+      rulePen,
+      Offset(marginX, y),
+      Offset(marginX + contentW, y),
+    );
     y += 14;
 
     // Sections & Questions
@@ -248,12 +264,19 @@ class ExamPdfGenerator {
       final qLine = _pdfSafeText('${q.number}. ${q.question}');
       final marksTag = '[${q.marks} Marks]';
       final textW = contentW - 72;
-      final measured = fBody.measureString(
-        qLine,
-        layoutArea: Size(textW, 400),
-      );
+      final measured = fBody.measureString(qLine, layoutArea: Size(textW, 400));
+      final sourceLine = q.sourceRefs.isEmpty
+          ? ''
+          : _pdfSafeText(
+              'Source: ${q.sourceRefs.map((source) => '${source.docFilename}, p. ${source.pageNumber}, ${source.questionNumber}').join('; ')}',
+            );
+      final sourceMeasured = sourceLine.isEmpty
+          ? Size.zero
+          : fSmall.measureString(sourceLine, layoutArea: Size(textW, 80));
       final blockHeight =
-          measured.height + (q.internalChoice != null ? 38 : 14);
+          measured.height +
+          sourceMeasured.height +
+          (q.internalChoice != null ? 38 : 14);
       ensureSpace(blockHeight);
 
       page.graphics.drawString(
@@ -270,6 +293,15 @@ class ExamPdfGenerator {
         format: sf.PdfStringFormat(alignment: sf.PdfTextAlignment.right),
       );
       y += measured.height + 6;
+      if (sourceLine.isNotEmpty) {
+        page.graphics.drawString(
+          sourceLine,
+          fSmall,
+          brush: muted,
+          bounds: Rect.fromLTWH(marginX, y, textW, sourceMeasured.height + 3),
+        );
+        y += sourceMeasured.height + 3;
+      }
 
       if (q.internalChoice != null && q.internalChoice!.trim().isNotEmpty) {
         final orText = _pdfSafeText('OR   ${q.internalChoice!}');
@@ -330,7 +362,7 @@ class ExamPdfGenerator {
     }
 
     page.graphics.drawString(
-      _pdfSafeText('SUGGESTED ANSWER KEY & MARKING SCHEME'),
+      _pdfSafeText('ANSWER-KEY AVAILABILITY'),
       fHeader,
       brush: accent,
       bounds: Rect.fromLTWH(marginX, y, contentW, 20),
@@ -338,31 +370,51 @@ class ExamPdfGenerator {
     y += 20;
     page.graphics.drawString(
       _pdfSafeText(
-        '${paper.subject} | ${paper.title} | Total Marks: ${paper.computedTotalMarks} (Suggested AI/rubric scheme — not an official university scheme)',
+        '${paper.subject} | ${paper.title} | No model answers are generated unless a source-verified answer is available.',
       ),
       fSmall,
       brush: muted,
       bounds: Rect.fromLTWH(marginX, y, contentW, 18),
     );
     y += 22;
-    page.graphics.drawLine(rulePen, Offset(marginX, y), Offset(marginX + contentW, y));
+    page.graphics.drawLine(
+      rulePen,
+      Offset(marginX, y),
+      Offset(marginX + contentW, y),
+    );
     y += 12;
 
     for (final q in paper.questions) {
       final headerStr = _pdfSafeText(
         '${q.number} (${q.marks} Marks) — ${q.topic} [${q.origin.label}]',
       );
-      final ansStr = _pdfSafeText(q.suggestedAnswer);
-      final rubricStr = _pdfSafeText(
-        'Suggested Marking Scheme:\n${q.markingScheme.map((r) => '  * $r').join('\n')}',
-      );
+      final hasVerifiedAnswer =
+          q.suggestedAnswer.trim().isNotEmpty && q.answerSourceRefs.isNotEmpty;
+      final answerText = hasVerifiedAnswer
+          ? _pdfSafeText(q.suggestedAnswer)
+          : 'No source-verified answer excerpt is available. Review against official course materials.';
+      final answerSources = q.answerSourceRefs.isEmpty
+          ? ''
+          : _pdfSafeText(
+              'Answer source: ${q.answerSourceRefs.map((source) => '${source.docFilename}, p. ${source.pageNumber}, ${source.questionNumber}').join('; ')}',
+            );
+      final rubricStr = !hasVerifiedAnswer || q.markingScheme.isEmpty
+          ? ''
+          : _pdfSafeText(
+              'Source marking notes:\n${q.markingScheme.map((r) => '  * $r').join('\n')}',
+            );
 
-      final mAns = fBody.measureString(ansStr, layoutArea: Size(contentW, 500));
-      final mRub = fSmall.measureString(
-        rubricStr,
-        layoutArea: Size(contentW, 300),
+      final mAns = fBody.measureString(
+        answerText,
+        layoutArea: Size(contentW, 500),
       );
-      ensureSpace(22 + mAns.height + mRub.height + 16);
+      final mSources = answerSources.isEmpty
+          ? Size.zero
+          : fSmall.measureString(answerSources, layoutArea: Size(contentW, 80));
+      final mRub = rubricStr.isEmpty
+          ? Size.zero
+          : fSmall.measureString(rubricStr, layoutArea: Size(contentW, 300));
+      ensureSpace(22 + mAns.height + mSources.height + mRub.height + 16);
 
       page.graphics.drawString(
         headerStr,
@@ -372,19 +424,30 @@ class ExamPdfGenerator {
       );
       y += 17;
       page.graphics.drawString(
-        ansStr,
+        answerText,
         fBody,
         brush: ink,
         bounds: Rect.fromLTWH(marginX, y, contentW, mAns.height + 4),
       );
       y += mAns.height + 6;
-      page.graphics.drawString(
-        rubricStr,
-        fSmall,
-        brush: muted,
-        bounds: Rect.fromLTWH(marginX, y, contentW, mRub.height + 4),
-      );
-      y += mRub.height + 10;
+      if (answerSources.isNotEmpty) {
+        page.graphics.drawString(
+          answerSources,
+          fSmall,
+          brush: muted,
+          bounds: Rect.fromLTWH(marginX, y, contentW, mSources.height + 3),
+        );
+        y += mSources.height + 4;
+      }
+      if (rubricStr.isNotEmpty) {
+        page.graphics.drawString(
+          rubricStr,
+          fSmall,
+          brush: muted,
+          bounds: Rect.fromLTWH(marginX, y, contentW, mRub.height + 4),
+        );
+        y += mRub.height + 10;
+      }
       page.graphics.drawLine(
         rulePen,
         Offset(marginX, y),

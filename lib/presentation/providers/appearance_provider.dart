@@ -16,11 +16,13 @@ class AppearanceController extends Notifier<Appearance> {
     final storage = ref.watch(appearanceStorageProvider);
     final saved =
         storage?.get('appearance.v2') ?? storage?.get('appearance.v1');
-    if (saved is List && (saved.length == 2 || saved.length == 3)) {
+    if (saved is List &&
+        (saved.length == 2 || saved.length == 3 || saved.length == 4)) {
       return Appearance.decode(
         int.tryParse(saved[0].toString()),
         saved[1],
-        saved.length == 3 ? saved[2] : ThemeMode.dark.name,
+        saved.length >= 3 ? saved[2] : ThemeMode.dark.name,
+        saved.length == 4 ? saved[3] : null,
       );
     }
     return const Appearance();
@@ -36,6 +38,7 @@ class AppearanceController extends Notifier<Appearance> {
       next.seed.toARGB32().toString(),
       next.glass.name,
       next.mode.name,
+      next.liquidGlass.toString(),
     ]);
     if (!saved) {
       throw StateError('Could not save appearance');

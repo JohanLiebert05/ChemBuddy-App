@@ -48,7 +48,7 @@ Future<void> main() async {
     final saved =
         prefs.getStringList('appearance.v2') ??
         prefs.getStringList('appearance.v1');
-    if (saved != null && saved.length == 3) {
+    if (saved != null && saved.length >= 3) {
       final modeName = saved[2];
       initialThemeMode = ThemeMode.values.firstWhere(
         (m) => m.name == modeName,

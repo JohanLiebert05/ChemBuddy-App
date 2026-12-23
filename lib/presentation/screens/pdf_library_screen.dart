@@ -8,7 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/haptics.dart';
-import '../../core/widgets/branding/chembuddy_mascot.dart';
+import '../../core/widgets/app_card.dart';
 import '../../core/widgets/glow_card.dart';
 import '../../data/models/library_models.dart';
 import '../../data/models/models.dart';
@@ -111,12 +111,19 @@ class _PdfLibraryScreenState extends ConsumerState<PdfLibraryScreen> {
             Expanded(
               child: DropdownButtonFormField<String>(
                 initialValue: sort,
+                isExpanded: true,
                 items: const [
                   DropdownMenuItem(value: 'recent', child: Text('Newest')),
                   DropdownMenuItem(value: 'name', child: Text('Name')),
                   DropdownMenuItem(value: 'size', child: Text('Size')),
                 ],
                 onChanged: (v) => setState(() => sort = v ?? 'recent'),
+                decoration: const InputDecoration(
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 15,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -146,10 +153,11 @@ class _PdfLibraryScreenState extends ConsumerState<PdfLibraryScreen> {
             ),
           ),
         if (!loading && docs.isEmpty)
-          MascotEmptyState(
+          EmptyState(
+            icon: Icons.picture_as_pdf_outlined,
             title: 'Your Study Library is Empty',
-            description: 'Import MSc Chemistry syllabus PDFs, lecture slides, or exam notes into your subject folders to start studying.',
-            buttonLabel: 'Import First PDF',
+            subtitle: 'Import chemistry syllabus PDFs, lecture slides, or exam notes into your subject folders to start studying.',
+            actionLabel: 'Import First PDF',
             onAction: () => _import(state),
           ),
         ...docs.map((d) {

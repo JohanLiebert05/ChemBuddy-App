@@ -2,6 +2,7 @@ import 'expressive_motion.dart';
 
 import 'package:flutter/material.dart';
 
+import '../theme/appearance.dart';
 import 'liquid_glass.dart';
 import '../utils/haptics.dart';
 
@@ -37,6 +38,19 @@ class _GlowCardState extends State<GlowCard> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final glass = GlassTokens.of(context);
+    final shadows = glass.liquidGlass && !MediaQuery.highContrastOf(context)
+        ? [
+            BoxShadow(
+              color: colors.shadow.withValues(
+                alpha: colors.brightness == Brightness.light ? .055 : .22,
+              ),
+              blurRadius: 18,
+              spreadRadius: -5,
+              offset: const Offset(0, 7),
+            ),
+          ]
+        : const <BoxShadow>[];
     final interactive = widget.onTap != null;
     final hoverBorder = _hovered && interactive
         ? (widget.borderColor ?? colors.primary.withValues(alpha: 0.36))
@@ -45,6 +59,7 @@ class _GlowCardState extends State<GlowCard> {
     final cardContent = LiquidGlassContainer(
       enableBlur: false,
       borderRadius: widget.borderRadius,
+      shadows: shadows,
       backgroundColor: widget.backgroundColor,
       borderColor: hoverBorder,
       child: Material(
@@ -93,6 +108,7 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final glass = GlassTokens.of(context);
     return SizedBox(
       width: double.infinity,
       height: 52,
@@ -111,7 +127,7 @@ class PrimaryButton extends StatelessWidget {
                 .colorScheme
                 .surfaceContainerHighest,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(glass.liquidGlass ? 22 : 16),
             ),
             elevation: 0,
           ),

@@ -10,19 +10,31 @@ class Appearance {
     this.seed = const Color(0xFF9474F5),
     this.glass = GlassStyle.soft,
     this.mode = ThemeMode.system,
+    this.liquidGlass = true,
   });
   final Color seed;
   final GlassStyle glass;
   final ThemeMode mode;
+  final bool liquidGlass;
 
-  Appearance copyWith({Color? seed, GlassStyle? glass, ThemeMode? mode}) =>
-      Appearance(
-        seed: seed ?? this.seed,
-        glass: glass ?? this.glass,
-        mode: mode ?? this.mode,
-      );
+  Appearance copyWith({
+    Color? seed,
+    GlassStyle? glass,
+    ThemeMode? mode,
+    bool? liquidGlass,
+  }) => Appearance(
+    seed: seed ?? this.seed,
+    glass: glass ?? this.glass,
+    mode: mode ?? this.mode,
+    liquidGlass: liquidGlass ?? this.liquidGlass,
+  );
 
-  static Appearance decode(Object? seed, Object? glass, [Object? mode]) {
+  static Appearance decode(
+    Object? seed,
+    Object? glass, [
+    Object? mode,
+    Object? liquidGlass,
+  ]) {
     final value = seed is int && seed >= 0 && seed <= 0xffffffff
         ? Color(seed).withAlpha(255)
         : const Color(0xFF9474F5);
@@ -36,6 +48,9 @@ class Appearance {
         (style) => style.name == glass,
         orElse: () => GlassStyle.soft,
       ),
+      liquidGlass: liquidGlass == false || liquidGlass == 'false'
+          ? false
+          : true,
     );
   }
 
@@ -148,6 +163,97 @@ class ThemePalette {
       swatches: [Color(0xFF25C9B5), Color(0xFFFF887E), Color(0xFFF4CF69)],
       emblem: Icons.waves_rounded,
     ),
+    ThemePalette(
+      'BVB Yellow Wall',
+      'Football · signal yellow & black',
+      Color(0xFFFDE100),
+      swatches: [Color(0xFFFDE100), Color(0xFF171717), Color(0xFFF7F4E8)],
+      emblem: Icons.sports_soccer_rounded,
+    ),
+    ThemePalette(
+      'Kookaburra Willow',
+      'Cricket · willow, leather & outfield',
+      Color(0xFFB77A43),
+      swatches: [Color(0xFFD8A66C), Color(0xFF235E45), Color(0xFF4A3030)],
+      emblem: Icons.sports_cricket_rounded,
+    ),
+    ThemePalette(
+      'India Cricket',
+      'Cricket · blue, saffron & white',
+      Color(0xFF1469A8),
+      swatches: [Color(0xFF1469A8), Color(0xFFEF8D32), Color(0xFFF7F4E8)],
+      emblem: Icons.sports_cricket_rounded,
+    ),
+    ThemePalette(
+      'Liverpool',
+      'Football · crimson, gold & ivory',
+      Color(0xFFC8102E),
+      swatches: [Color(0xFFC8102E), Color(0xFFF1D25A), Color(0xFFF7F1E3)],
+      emblem: Icons.sports_soccer_rounded,
+    ),
+    ThemePalette(
+      'Blaugrana',
+      'Football · deep blue, garnet & gold',
+      Color(0xFFA50044),
+      swatches: [Color(0xFFA50044), Color(0xFF004D98), Color(0xFFEDBB00)],
+      emblem: Icons.sports_soccer_rounded,
+    ),
+    ThemePalette(
+      'Lakers Showtime',
+      'Basketball · purple & championship gold',
+      Color(0xFF552583),
+      swatches: [Color(0xFF552583), Color(0xFFFDB927), Color(0xFFF8F4E8)],
+      emblem: Icons.sports_basketball_rounded,
+    ),
+    ThemePalette(
+      'Brazil Canarinho',
+      'Football · green, gold & blue',
+      Color(0xFF009739),
+      swatches: [Color(0xFF009739), Color(0xFFFFDF00), Color(0xFF002776)],
+      emblem: Icons.sports_soccer_rounded,
+    ),
+    ThemePalette(
+      'All Blacks',
+      'Rugby · carbon, silver & pearl',
+      Color(0xFF17191C),
+      swatches: [Color(0xFF17191C), Color(0xFFAEB6BF), Color(0xFFF2F3F4)],
+      emblem: Icons.sports_rounded,
+    ),
+    ThemePalette(
+      'Skyline Blue',
+      'Football · sky blue, navy & white',
+      Color(0xFF63B8E8),
+      swatches: [Color(0xFF63B8E8), Color(0xFF172B4D), Color(0xFFF7F8FA)],
+      emblem: Icons.sports_soccer_rounded,
+    ),
+    ThemePalette(
+      'Rossoneri',
+      'Football · Milan red, black & ivory',
+      Color(0xFFB52232),
+      swatches: [Color(0xFFC8102E), Color(0xFF181818), Color(0xFFF5F0E6)],
+      emblem: Icons.sports_soccer_rounded,
+    ),
+    ThemePalette(
+      'Black Caps',
+      'Cricket · carbon, silver & fern green',
+      Color(0xFF242A31),
+      swatches: [Color(0xFF242A31), Color(0xFFB7C0C9), Color(0xFF087A50)],
+      emblem: Icons.sports_cricket_rounded,
+    ),
+    ThemePalette(
+      'Samurai Blue',
+      'Football · deep blue, red & pearl',
+      Color(0xFF164194),
+      swatches: [Color(0xFF164194), Color(0xFFB31942), Color(0xFFF6F4EF)],
+      emblem: Icons.sports_soccer_rounded,
+    ),
+    ThemePalette(
+      'Circuit Jade',
+      'Motorsport · jade, graphite & lime',
+      Color(0xFF00A88F),
+      swatches: [Color(0xFF00A88F), Color(0xFF23272D), Color(0xFFC2DD48)],
+      emblem: Icons.sports_motorsports_rounded,
+    ),
   ];
 
   static const gradientCollection = [
@@ -219,35 +325,52 @@ class GlassTokens extends ThemeExtension<GlassTokens> {
     required this.opacity,
     required this.blur,
     required this.glow,
+    required this.liquidGlass,
   });
   final double opacity;
   final double blur;
   final double glow;
+  final bool liquidGlass;
 
   factory GlassTokens.forStyle(
     GlassStyle style, {
     Brightness brightness = Brightness.dark,
-  }) => switch (style) {
-    GlassStyle.soft => GlassTokens(
-      opacity: brightness == Brightness.light ? .92 : .94,
-      blur: 14,
-      glow: brightness == Brightness.light ? .05 : .06,
-    ),
-    GlassStyle.crystal => GlassTokens(
-      opacity: brightness == Brightness.light ? .78 : .84,
-      blur: 22,
-      glow: brightness == Brightness.light ? .09 : .10,
-    ),
-    GlassStyle.solid => const GlassTokens(opacity: 1, blur: 0, glow: .02),
-  };
+    bool liquidGlass = true,
+  }) => !liquidGlass
+      ? const GlassTokens(opacity: 1, blur: 0, glow: 0, liquidGlass: false)
+      : switch (style) {
+          GlassStyle.soft => GlassTokens(
+            opacity: brightness == Brightness.light ? .86 : .83,
+            blur: 12,
+            glow: brightness == Brightness.light ? .045 : .055,
+            liquidGlass: true,
+          ),
+          GlassStyle.crystal => GlassTokens(
+            opacity: brightness == Brightness.light ? .74 : .70,
+            blur: 18,
+            glow: brightness == Brightness.light ? .075 : .085,
+            liquidGlass: true,
+          ),
+          GlassStyle.solid => const GlassTokens(
+            opacity: 1,
+            blur: 0,
+            glow: .02,
+            liquidGlass: true,
+          ),
+        };
 
   @override
-  GlassTokens copyWith({double? opacity, double? blur, double? glow}) =>
-      GlassTokens(
-        opacity: opacity ?? this.opacity,
-        blur: blur ?? this.blur,
-        glow: glow ?? this.glow,
-      );
+  GlassTokens copyWith({
+    double? opacity,
+    double? blur,
+    double? glow,
+    bool? liquidGlass,
+  }) => GlassTokens(
+    opacity: opacity ?? this.opacity,
+    blur: blur ?? this.blur,
+    glow: glow ?? this.glow,
+    liquidGlass: liquidGlass ?? this.liquidGlass,
+  );
 
   @override
   GlassTokens lerp(covariant GlassTokens? other, double t) {
@@ -258,6 +381,7 @@ class GlassTokens extends ThemeExtension<GlassTokens> {
       opacity: opacity + (other.opacity - opacity) * t,
       blur: blur + (other.blur - blur) * t,
       glow: glow + (other.glow - glow) * t,
+      liquidGlass: t < .5 ? liquidGlass : other.liquidGlass,
     );
   }
 

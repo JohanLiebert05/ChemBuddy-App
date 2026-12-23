@@ -156,19 +156,22 @@ class AppTheme {
     );
   }
 
-  static final Map<(int, GlassStyle, Brightness, bool), ThemeData> _themeCache =
-      {};
+  static final Map<(int, GlassStyle, Brightness, bool, bool, bool), ThemeData>
+  _themeCache = {};
 
   static ThemeData fromAppearance(
     Appearance appearance, {
     bool useGoogleFonts = true,
     Brightness brightness = Brightness.dark,
+    bool highContrast = false,
   }) {
     final cacheKey = (
       appearance.seed.toARGB32(),
       appearance.glass,
       brightness,
       useGoogleFonts,
+      appearance.liquidGlass,
+      highContrast,
     );
     final cached = _themeCache[cacheKey];
     if (cached != null) {
@@ -177,15 +180,28 @@ class AppTheme {
     if (_themeCache.length > 16) {
       _themeCache.clear();
     }
-    final colors = schemeFor(appearance.seed, brightness);
+    final baseColors = schemeFor(appearance.seed, brightness);
+    final colors = appearance.liquidGlass
+        ? _liquidSurfaceScheme(
+            baseColors,
+            appearance.glass,
+            highContrast: highContrast,
+          )
+        : baseColors;
+    final translucent =
+        appearance.liquidGlass &&
+        !highContrast &&
+        appearance.glass != GlassStyle.solid;
     final base = ThemeData(useMaterial3: true, colorScheme: colors);
     final glass = GlassTokens.forStyle(
       appearance.glass,
       brightness: brightness,
+      liquidGlass: appearance.liquidGlass,
     );
     final fanGlass =
         ThemePalette.isFan(appearance.seed) &&
-        appearance.glass != GlassStyle.solid;
+        appearance.glass != GlassStyle.solid &&
+        appearance.liquidGlass;
     final body = useGoogleFonts
         ? GoogleFonts.dmSansTextTheme(base.textTheme)
         : base.textTheme;
@@ -222,15 +238,27 @@ class AppTheme {
       ),
     );
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(appearance.liquidGlass ? 26 : 24),
     );
     final inputBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(appearance.liquidGlass ? 20 : 18),
       borderSide: BorderSide(
-        color: colors.outlineVariant.withValues(alpha: .55),
-        width: 0.8,
+        color: colors.outlineVariant.withValues(
+          alpha: highContrast
+              ? .82
+              : appearance.liquidGlass
+              ? .48
+              : .55,
+        ),
+        width: highContrast ? 1.2 : .8,
       ),
     );
+    final glassOpacityScale = appearance.glass == GlassStyle.crystal
+        ? .86
+        : .92;
+    Color surface(Color color, double opacity) => translucent
+        ? color.withValues(alpha: (opacity * glassOpacityScale).clamp(.68, .97))
+        : color;
     return _themeCache[cacheKey] = base.copyWith(
       scaffoldBackgroundColor: colors.surface,
       textTheme: text,
@@ -251,7 +279,7 @@ class AppTheme {
           ? InkRipple.splashFactory
           : InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
-        backgroundColor: colors.surface,
+        backgroundColor: surface(colors.surface, .94),
         foregroundColor: colors.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -259,37 +287,54 @@ class AppTheme {
         titleTextStyle: text.titleLarge,
       ),
       cardTheme: CardThemeData(
-        color: colors.surfaceContainerLow,
-        elevation: 0,
+        color: surface(colors.surfaceContainerLow, .92),
+        surfaceTintColor: Colors.transparent,
+        elevation: appearance.liquidGlass && !highContrast ? 1.2 : 0,
+        shadowColor: colors.shadow.withValues(
+          alpha: appearance.liquidGlass && !highContrast ? .14 : 0,
+        ),
         margin: EdgeInsets.zero,
         shape: shape.copyWith(
           side: BorderSide(
-            color: colors.outlineVariant.withValues(alpha: .38),
-            width: 0.8,
+            color: colors.outlineVariant.withValues(
+              alpha: highContrast
+                  ? .78
+                  : appearance.liquidGlass
+                  ? .42
+                  : .38,
+            ),
+            width: highContrast ? 1.2 : .8,
           ),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: colors.surfaceContainerLow,
+        backgroundColor: surface(colors.surfaceContainerLow, .97),
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(appearance.liquidGlass ? 30 : 28),
+        ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: colors.surfaceContainerLow,
-        modalBackgroundColor: colors.surfaceContainerLow,
+        backgroundColor: surface(colors.surfaceContainerLow, .96),
+        modalBackgroundColor: surface(colors.surfaceContainerLow, .96),
         showDragHandle: true,
         dragHandleColor: colors.outlineVariant,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(appearance.liquidGlass ? 32 : 30),
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colors.surfaceContainer,
+        fillColor: surface(colors.surfaceContainer, .86),
         border: inputBorder,
         enabledBorder: inputBorder,
         focusedBorder: inputBorder.copyWith(
-          borderSide: BorderSide(color: colors.primary, width: 1.4),
+          borderSide: BorderSide(
+            color: colors.primary,
+            width: highContrast ? 2 : 1.5,
+          ),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
@@ -297,10 +342,10 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: colors.surfaceContainer,
+        backgroundColor: surface(colors.surfaceContainer, .90),
         indicatorColor: colors.secondaryContainer,
         elevation: 0,
-        height: 70,
+        height: appearance.liquidGlass ? 74 : 70,
       ),
       tabBarTheme: TabBarThemeData(
         indicatorSize: TabBarIndicatorSize.tab,
@@ -314,13 +359,21 @@ class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: colors.surfaceContainer,
+        backgroundColor: surface(colors.surfaceContainer, .88),
         selectedColor: colors.secondaryContainer,
         side: BorderSide(
-          color: colors.outlineVariant.withValues(alpha: .45),
+          color: colors.outlineVariant.withValues(
+            alpha: highContrast
+                ? .78
+                : appearance.liquidGlass
+                ? .48
+                : .45,
+          ),
           width: 0.8,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(appearance.liquidGlass ? 18 : 14),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -342,7 +395,7 @@ class AppTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: colors.inverseSurface,
+        backgroundColor: surface(colors.inverseSurface, .96),
         contentTextStyle: text.bodyMedium?.copyWith(
           color: colors.onInverseSurface,
         ),
@@ -356,11 +409,78 @@ class AppTheme {
       listTileTheme: ListTileThemeData(
         iconColor: colors.primary,
         textColor: colors.onSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(appearance.liquidGlass ? 20 : 12),
+        ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: colors.primary,
         linearTrackColor: colors.surfaceContainerHighest,
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: surface(colors.surfaceContainerLow, .96),
+        elevation: appearance.liquidGlass ? 8 : 6,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(appearance.liquidGlass ? 22 : 16),
+          side: BorderSide(
+            color: colors.outlineVariant.withValues(
+              alpha: highContrast
+                  ? .78
+                  : appearance.liquidGlass
+                  ? .45
+                  : .35,
+            ),
+          ),
+        ),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: colors.inverseSurface,
+          borderRadius: BorderRadius.circular(appearance.liquidGlass ? 14 : 8),
+          border: appearance.liquidGlass
+              ? Border.all(color: colors.outlineVariant.withValues(alpha: .42))
+              : null,
+        ),
+        textStyle: text.bodySmall?.copyWith(color: colors.onInverseSurface),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colors.primaryContainer,
+        foregroundColor: colors.onPrimaryContainer,
+        elevation: appearance.liquidGlass ? 4 : 6,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(appearance.liquidGlass ? 22 : 16),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              appearance.liquidGlass ? 18 : 12,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static ColorScheme _liquidSurfaceScheme(
+    ColorScheme colors,
+    GlassStyle style, {
+    required bool highContrast,
+  }) {
+    if (highContrast || style == GlassStyle.solid) {
+      return colors;
+    }
+    final baseOpacity = style == GlassStyle.crystal ? .88 : .94;
+    Color layer(Color color, double offset) =>
+        color.withValues(alpha: (baseOpacity - offset).clamp(.78, .97));
+    return colors.copyWith(
+      surface: layer(colors.surface, 0),
+      surfaceContainerLowest: layer(colors.surfaceContainerLowest, 0),
+      surfaceContainerLow: layer(colors.surfaceContainerLow, .015),
+      surfaceContainer: layer(colors.surfaceContainer, .03),
+      surfaceContainerHigh: layer(colors.surfaceContainerHigh, .045),
+      surfaceContainerHighest: layer(colors.surfaceContainerHighest, .06),
     );
   }
 }

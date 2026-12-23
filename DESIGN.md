@@ -1,12 +1,14 @@
-# ChemBuddy Design System (v4.1 — Pixel Material 3 Expressive + Fluid Spring Motion)
+# ChemBuddy Design System (v4.2 — Liquid Glass + Classic)
 
-This document establishes the design tokens, motion physics, and layout guidelines for ChemBuddy — crafted with calm editorial hierarchy, responsive spring motion, and zero visual clutter.
+ChemBuddy has two persisted appearance modes, selectable as preview cards in Profile: Liquid Glass layers translucent, softly highlighted surfaces over a low-contrast ambient canvas; Classic keeps the opaque Material surface treatment. Both modes use the same accessible typography, responsive layouts, and feature behavior. The selected mode and light/dark palette are applied through the root theme and shared components so screens stay visually consistent. Appearance is stored locally for fast startup and remains available across sign-out; no appearance-specific Supabase preference schema currently exists.
+
+The Profile color collection includes curated palettes, a separate fan collection of sports and equipment-inspired palettes, and prism gradients. Fan palettes use original color combinations and generic Material icons rather than team or brand artwork.
 
 ---
 
 ## Color & Tonal Surface System
 
-ChemBuddy uses Material 3 Expressive `DynamicSchemeVariant.tonalSpot` tonal elevation for both Dark and Light modes, avoiding hyper-saturated neon purples, colored card borders, or heavy black shadows.
+ChemBuddy uses Material 3 `DynamicSchemeVariant.tonalSpot` roles for both Dark and Light modes. Classic keeps the opaque tonal ladder below. Liquid Glass uses the same contrast-aware colors with a translucent surface ladder; `soft` and `crystal` finishes vary opacity and selective blur, while `solid` remains opaque. `GlassTokens` and `LiquidGlassContainer` centralize these choices. High-contrast mode forces opaque surfaces, and blur is reserved for floating/transient surfaces rather than repeated list cards.
 
 ### Dark Tonal Surface Ladder
 | Role | Base Tone | Purpose |
@@ -26,15 +28,18 @@ ChemBuddy uses Material 3 Expressive `DynamicSchemeVariant.tonalSpot` tonal elev
 | `surfaceContainer` | `#EEF1F7` | Search pills, segmented tracks, and inner tonal wells |
 | `surfaceContainerHigh` | `#E6EAF2` | Secondary interactive pills |
 
+In Liquid Glass mode, scaffold, app bar, card, input, dialog, sheet, menu, and navigation surfaces use these roles with controlled transparency, fine inner and outer edges, and restrained depth. Soft ambient color washes sit behind the routes so glass reveals a deliberate background rather than an unpainted app window. High-frequency list cards use translucent fills and edge lighting without per-card blur; blur is kept to floating or transient surfaces to protect scrolling performance. Classic mode retains opaque surfaces and does not add the Liquid Glass canvas.
+
 ---
 
 ## Motion & Physics System
 
-- **Tactile Press (`SpringPress`)**: Interruptible `SpringSimulation(mass: 1, stiffness: 520, damping: 35)` scaling to `0.968` with subtle specular highlight and drag cancellation.
-- **Floating Capsule Navigation**: Physics-driven sliding indicator pill (`SpringDescription(mass: 1, stiffness: 420, damping: 33)`) with velocity-coupled horizontal stretch.
-- **Spatial Page Transitions**: Material 3 Expressive `Cubic(0.2, 0.0, 0.0, 1.0)` incoming glide paired with subtle depth recession (`scale: 0.972`, `-2.5%` parallax) on the underlying route.
+- **Tactile Press (`SpringPress`)**: Interruptible `SpringSimulation(mass: 1, stiffness: 640, damping: 38)` scaling to `0.968` with subtle specular highlight and drag cancellation.
+- **Liquid Glass Navigation**: The selected bubble follows the tab spring (`SpringDescription(mass: 1, stiffness: 420, damping: 33)`), asymmetrically stretches along its travel direction, and carries a clipped backdrop blur, position-aware reflection sweep, layered highlight, and illuminated edge.
+- **Spatial Page Transitions**: Interruptible slide transitions use a fast-out curve (`Cubic(0.22, 1.0, 0.36, 1.0)`), with reduced-motion settings bypassing the animation.
 - **3D Flashcard Flip**: Interruptible `SpringSimulation(mass: 1, stiffness: 280, damping: 28)` perspective Y-rotation.
 - **Zero Idle Tickers**: Decorative/status tickers (such as voice mic pulse and empty-state emblems) remain completely stopped when idle, and `FadeSlideIn` drops `Opacity`/`Transform` layers once settled.
+- **Reduced Motion**: Theme, route, press, navigation, and flashcard animations honor the platform's disable-animations preference.
 
 ---
 
@@ -52,18 +57,22 @@ ChemBuddy adheres to a strict 8-pixel base grid:
 ---
 
 ## Corner Radii
-- radius-sm: 8px (buttons, badge chips, code blocks)
-- radius-md: 12px (input fields, mini stat tiles)
-- radius-lg: 16px (standard cards: AppCard, StatCard)
-- radius-xl: 24px (bottom nav bar, modal sheets)
+- radius-sm: 8px (badge chips and compact labels)
+- radius-md: 18–20px (fields, chips, and compact controls)
+- radius-lg: 22–26px (shared cards and controls)
+- radius-xl: 28–32px (dialogs and modal sheets)
 - radius-full: 999px (circular badges, pills, FABs)
 
 ---
 
 ## Typography Hierarchy
-- Headings: System Geometric Sans (Inter, Segoe UI)
-- Body: System Sans (Inter, Roboto)
+- Headings: Plus Jakarta Sans with compact, confident hierarchy
+- Body: DM Sans for readable learning and reference content
 - Math: TeX via flutter_math_fork
+
+## Application-Wide Integration
+
+The root appearance theme styles Material cards, app bars, dialogs, bottom sheets, text fields, navigation bars, chips, menus, tooltips, and floating action buttons. Shared `AppCard`, `GlowCard`, `EmptyState`, and `LiquidGlassContainer` components extend that system across feature screens, with common cards gaining gentle elevation and consistent specular edges. The ambient canvas is static and repaint-isolated; blur remains opt-in and bounded. The PDF document surface remains rendered by the PDF viewer; the theme applies to surrounding controls, not document pixels.
 
 ---
 

@@ -116,6 +116,155 @@ class _ProfileAppearanceCardState extends ConsumerState<ProfileAppearanceCard> {
     );
   }
 
+  Widget _appearanceOption({
+    required String title,
+    required String subtitle,
+    required bool liquidGlass,
+    required bool selected,
+    required VoidCallback onTap,
+    required Key choiceKey,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final previewSurface = liquidGlass
+        ? colors.surface.withValues(alpha: .48)
+        : colors.surfaceContainerHigh;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: title,
+        child: Material(
+          color: selected
+              ? colors.primaryContainer.withValues(alpha: .38)
+              : colors.surfaceContainerLow.withValues(alpha: .55),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(
+              color: selected ? colors.primary : colors.outlineVariant,
+              width: selected ? 1.5 : .8,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: choiceKey,
+            onTap: _saving ? null : onTap,
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 48,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: liquidGlass
+                                    ? [
+                                        colors.primary.withValues(alpha: .82),
+                                        colors.tertiary.withValues(alpha: .64),
+                                      ]
+                                    : [
+                                        colors.surfaceContainer,
+                                        colors.surfaceContainerHigh,
+                                      ],
+                              ),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.center,
+                            child: Container(
+                              height: 26,
+                              width: 76,
+                              decoration: BoxDecoration(
+                                color: previewSurface,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: liquidGlass
+                                      ? Colors.white.withValues(alpha: .72)
+                                      : colors.outlineVariant,
+                                ),
+                                gradient: liquidGlass
+                                    ? LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Colors.white.withValues(alpha: .52),
+                                          colors.surface.withValues(alpha: .25),
+                                        ],
+                                      )
+                                    : null,
+                                boxShadow: liquidGlass
+                                    ? [
+                                        BoxShadow(
+                                          color: colors.shadow.withValues(
+                                            alpha: .2,
+                                          ),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Icon(
+                                liquidGlass
+                                    ? Icons.blur_on_rounded
+                                    : Icons.layers_rounded,
+                                size: 15,
+                                color: liquidGlass
+                                    ? colors.onSurface
+                                    : colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      if (selected)
+                        Icon(
+                          Icons.check_circle_rounded,
+                          size: 17,
+                          color: colors.primary,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appearance = ref.watch(appearanceProvider);
@@ -174,7 +323,31 @@ class _ProfileAppearanceCardState extends ConsumerState<ProfileAppearanceCard> {
             key: const Key('profile-theme-name'),
             style: TextStyle(color: colors.onSurfaceVariant),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          Text('Appearance', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _appearanceOption(
+                title: 'Liquid Glass',
+                subtitle: 'Fluid & translucent',
+                liquidGlass: true,
+                selected: appearance.liquidGlass,
+                choiceKey: const Key('profile-liquid-glass-option'),
+                onTap: () => _apply(appearance.copyWith(liquidGlass: true)),
+              ),
+              const SizedBox(width: 10),
+              _appearanceOption(
+                title: 'Classic',
+                subtitle: 'Original surfaces',
+                liquidGlass: false,
+                selected: !appearance.liquidGlass,
+                choiceKey: const Key('profile-classic-option'),
+                onTap: () => _apply(appearance.copyWith(liquidGlass: false)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             title: const Text('Display mode'),

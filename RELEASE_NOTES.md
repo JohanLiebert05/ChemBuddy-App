@@ -1,6 +1,10 @@
 # ChemBuddy 3.9.10 by Prajwal A Kambar
 
-- Maintenance release: version 3.9.10 (build 44). No feature changes from 3.9.9.
+- Liquid Glass is now an optional app-wide appearance, with Classic mode, 22 fan-inspired palettes and a refined fluid bottom navigation.
+- ChemDraw has a cleaner tool dock; reaction-product prediction remains available only in the standalone Reaction Predictor.
+- Exam Intelligence now sticks to evidence in uploaded papers and abstains when question details, marks, or answer sources are missing.
+- Local reminders now respect device time zones and notification permissions, fall back when exact alarms are unavailable, and work for guest accounts.
+- The PDF Library empty state no longer displays the mascot.
 
 - The Library now includes a searchable offline periodic table with all 118 elements, property views and a temperature control that illustrates approximate states.
 - The Chemistry Toolkit includes three virtual labs covering solution dilution, metal density and acid-base titration.

@@ -2,6 +2,7 @@ import 'expressive_motion.dart';
 
 import 'package:flutter/material.dart';
 
+import '../theme/appearance.dart';
 import '../utils/haptics.dart';
 import 'liquid_glass.dart';
 
@@ -35,11 +36,32 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final glass = GlassTokens.of(context);
+    final elevated = glass.liquidGlass && !MediaQuery.highContrastOf(context);
+    final shadows = elevated
+        ? [
+            BoxShadow(
+              color: colors.shadow.withValues(
+                alpha: colors.brightness == Brightness.light ? .055 : .22,
+              ),
+              blurRadius: 18,
+              spreadRadius: -5,
+              offset: const Offset(0, 7),
+            ),
+            if (withGlow)
+              BoxShadow(
+                color: colors.primary.withValues(alpha: glass.glow * .28),
+                blurRadius: 18,
+                spreadRadius: -6,
+                offset: const Offset(0, 2),
+              ),
+          ]
+        : const <BoxShadow>[];
     return LiquidGlassContainer(
       margin: margin,
       borderRadius: borderRadius,
       enableBlur: false,
-      shadows: const [],
+      shadows: shadows,
       backgroundColor: backgroundColor,
       borderColor:
           borderColor ??
@@ -182,86 +204,96 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final glass = GlassTokens.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: (iconColor ?? Theme.of(context).colorScheme.primary)
-                    .withValues(alpha: 0.10),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: (iconColor ?? Theme.of(context).colorScheme.primary)
-                      .withValues(alpha: 0.2),
-                ),
-              ),
-              child: Icon(
-                icon,
-                size: 32,
-                color: iconColor ?? Theme.of(context).colorScheme.primary,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 13.5,
-                height: 1.4,
-              ),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 20),
-              SpringPress(
-                child: FilledButton.icon(
-                  onPressed: () {
-                    AppHaptics.confirm();
-                    onAction!();
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .primaryContainer,
-                    foregroundColor: Theme.of(context)
-                        .colorScheme
-                        .onPrimaryContainer,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(
-                    actionLabel!,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+        child: glass.liquidGlass
+            ? LiquidGlassContainer(
+                borderRadius: 28,
+                enableBlur: false,
+                padding: const EdgeInsets.all(24),
+                child: _emptyStateContent(context),
+              )
+            : _emptyStateContent(context),
       ),
+    );
+  }
+
+  Widget _emptyStateContent(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: (iconColor ?? Theme.of(context).colorScheme.primary)
+                .withValues(alpha: 0.10),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: (iconColor ?? Theme.of(context).colorScheme.primary)
+                  .withValues(alpha: 0.2),
+            ),
+          ),
+          child: Icon(
+            icon,
+            size: 32,
+            color: iconColor ?? Theme.of(context).colorScheme.primary,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          subtitle,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 13.5,
+            height: 1.4,
+          ),
+        ),
+        if (actionLabel != null && onAction != null) ...[
+          const SizedBox(height: 20),
+          SpringPress(
+            child: FilledButton.icon(
+              onPressed: () {
+                AppHaptics.confirm();
+                onAction!();
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                foregroundColor: Theme.of(context)
+                    .colorScheme
+                    .onPrimaryContainer,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(
+                actionLabel!,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

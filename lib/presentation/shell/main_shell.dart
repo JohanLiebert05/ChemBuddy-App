@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -110,7 +114,8 @@ class _MainShellState extends ConsumerState<MainShell> {
                 )
               : content,
         ),
-        bottomNavigationBar: useRail || MediaQuery.viewInsetsOf(context).bottom > 0
+        bottomNavigationBar:
+            useRail || MediaQuery.viewInsetsOf(context).bottom > 0
             ? null
             : _Material3ExpressiveNavBar(
                 selectedIndex: safeIndex,
@@ -123,8 +128,8 @@ class _MainShellState extends ConsumerState<MainShell> {
 
 /// iOS + Pixel Material 3 Expressive Floating Capsule Navigation Bar
 ///
-/// Uses real spring simulation physics for the sliding tonal indicator pill,
-/// tactile press scaling, and clean typography without neon border clutter.
+/// Uses spring-driven directional bubble deformation, reflective glass layers,
+/// synchronized icon emphasis, and tactile press feedback.
 class _Material3ExpressiveNavBar extends StatefulWidget {
   const _Material3ExpressiveNavBar({
     required this.selectedIndex,
@@ -171,7 +176,7 @@ class _Material3ExpressiveNavBarState extends State<_Material3ExpressiveNavBar>
       } else {
         _pillSpring.animateWith(
           SpringSimulation(
-            const SpringDescription(mass: 1, stiffness: 420, damping: 33),
+            const SpringDescription(mass: .9, stiffness: 350, damping: 29),
             _pillSpring.value,
             target,
             _pillSpring.velocity,
@@ -192,6 +197,7 @@ class _Material3ExpressiveNavBarState extends State<_Material3ExpressiveNavBar>
     final colors = Theme.of(context).colorScheme;
     final reduced = MediaQuery.disableAnimationsOf(context);
     final prism = PrismTokens.of(context);
+    final liquidGlass = GlassTokens.of(context).liquidGlass;
     final duration = reduced
         ? Duration.zero
         : const Duration(milliseconds: 220);
@@ -202,6 +208,7 @@ class _Material3ExpressiveNavBarState extends State<_Material3ExpressiveNavBar>
       top: false,
       minimum: const EdgeInsets.only(bottom: 10),
       child: LiquidGlassContainer(
+        key: const ValueKey('main-shell-bottom-navigation'),
         margin: const EdgeInsets.symmetric(horizontal: 14),
         borderRadius: 34,
         blurSigma: 20,
@@ -226,117 +233,128 @@ class _Material3ExpressiveNavBarState extends State<_Material3ExpressiveNavBar>
               height: height,
               child: Stack(
                 children: [
-                  Positioned(
-                    left: 2,
-                    top: 2,
-                    bottom: 2,
-                    width: itemWidth - 4,
+                  Positioned.fill(
                     child: AnimatedBuilder(
                       animation: _pillSpring,
-                      builder: (context, child) {
-                        final clampedPos = _pillSpring.value.clamp(
-                          -0.15,
-                          _Material3ExpressiveNavBar.labels.length - 0.85,
-                        );
-                        // Subtle horizontal stretch while gliding at high velocity
-                        final velocityStretch =
-                            (1.0 + (_pillSpring.velocity.abs() * 0.012)).clamp(
-                              1.0,
-                              1.08,
-                            );
-                        return Transform.translate(
-                          offset: Offset(clampedPos * itemWidth, 0),
-                          child: Transform.scale(
-                            scaleX: reduced ? 1.0 : velocityStretch,
-                            scaleY: reduced
-                                ? 1.0
-                                : (2.0 - velocityStretch).clamp(0.94, 1.0),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(28),
-                          color: prism.enabled
-                              ? Color.alphaBlend(
-                                  prism.colors.first.withValues(alpha: .12),
-                                  colors.secondaryContainer,
-                                )
-                              : colors.secondaryContainer,
-                        ),
+                      builder: (context, _) => _LiquidGlassTabBubble(
+                        position: _pillSpring.value,
+                        velocity: _pillSpring.velocity,
+                        itemWidth: itemWidth,
+                        itemCount: _Material3ExpressiveNavBar.labels.length,
+                        colors: colors,
+                        prismColors: prism.colors,
+                        liquidGlass: liquidGlass,
+                        glassOpacity: GlassTokens.of(context).opacity,
+                        reducedMotion: reduced,
                       ),
                     ),
                   ),
-                  Row(
-                    children: List.generate(
-                      _Material3ExpressiveNavBar.labels.length,
-                      (i) {
-                        final selected = i == widget.selectedIndex;
-                        final label = _Material3ExpressiveNavBar.labels[i];
-                        return Expanded(
-                          child: Semantics(
-                            button: true,
-                            selected: selected,
-                            label: label,
-                            onTap: () => widget.onTabSelected(i),
-                            child: ExcludeSemantics(
-                              child: SpringPress(
-                                pressedScale: .94,
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: () => widget.onTabSelected(i),
-                                    borderRadius: BorderRadius.circular(28),
-                                    child: SizedBox(
-                                      height: height,
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          AnimatedScale(
-                                            scale: selected ? 1.06 : 1.0,
-                                            duration: duration,
-                                            curve: kExpressiveCurve,
-                                            child: Icon(
-                                              selected
-                                                  ? _Material3ExpressiveNavBar
-                                                        .activeIcons[i]
-                                                  : _Material3ExpressiveNavBar
-                                                        .icons[i],
-                                              size: 22,
-                                              color: selected
-                                                  ? colors.onSecondaryContainer
-                                                  : colors.onSurfaceVariant,
-                                            ),
+                  AnimatedBuilder(
+                    animation: _pillSpring,
+                    builder: (context, child) {
+                      final position = _pillSpring.value
+                          .clamp(
+                            0.0,
+                            (_Material3ExpressiveNavBar.labels.length - 1)
+                                .toDouble(),
+                          )
+                          .toDouble();
+                      return Row(
+                        children: List.generate(
+                          _Material3ExpressiveNavBar.labels.length,
+                          (i) {
+                            final selected = i == widget.selectedIndex;
+                            final label = _Material3ExpressiveNavBar.labels[i];
+                            final emphasis = (1 - (position - i).abs())
+                                .clamp(0.0, 1.0)
+                                .toDouble();
+                            final icon = emphasis >= .5
+                                ? _Material3ExpressiveNavBar.activeIcons[i]
+                                : _Material3ExpressiveNavBar.icons[i];
+                            final foreground = Color.lerp(
+                              colors.onSurfaceVariant,
+                              colors.onSecondaryContainer,
+                              emphasis,
+                            )!;
+                            return Expanded(
+                              child: Semantics(
+                                button: true,
+                                selected: selected,
+                                label: label,
+                                onTap: () => widget.onTabSelected(i),
+                                child: ExcludeSemantics(
+                                  child: SpringPress(
+                                    pressedScale: .94,
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: InkWell(
+                                        onTap: () => widget.onTabSelected(i),
+                                        borderRadius: BorderRadius.circular(28),
+                                        child: SizedBox(
+                                          height: height,
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Transform.scale(
+                                                scale: 1 + .10 * emphasis,
+                                                child: AnimatedSwitcher(
+                                                  duration: duration,
+                                                  switchInCurve:
+                                                      kExpressiveCurve,
+                                                  switchOutCurve:
+                                                      Curves.easeInOut,
+                                                  transitionBuilder:
+                                                      (
+                                                        child,
+                                                        animation,
+                                                      ) => FadeTransition(
+                                                        opacity: animation,
+                                                        child: ScaleTransition(
+                                                          scale: Tween<double>(
+                                                            begin: .82,
+                                                            end: 1,
+                                                          ).animate(animation),
+                                                          child: child,
+                                                        ),
+                                                      ),
+                                                  child: Icon(
+                                                    icon,
+                                                    key: ValueKey(icon),
+                                                    size: 22,
+                                                    color: foreground,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                label,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 11 + .2 * emphasis,
+                                                  letterSpacing: -.1,
+                                                  fontWeight: FontWeight.lerp(
+                                                    FontWeight.w500,
+                                                    FontWeight.w700,
+                                                    emphasis,
+                                                  ),
+                                                  color: foreground,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            label,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              letterSpacing: -0.1,
-                                              fontWeight: selected
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
-                                              color: selected
-                                                  ? colors.onSecondaryContainer
-                                                  : colors.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ],
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                            );
+                          },
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -346,6 +364,373 @@ class _Material3ExpressiveNavBarState extends State<_Material3ExpressiveNavBar>
       ),
     );
   }
+}
+
+class _LiquidGlassTabBubble extends StatelessWidget {
+  const _LiquidGlassTabBubble({
+    required this.position,
+    required this.velocity,
+    required this.itemWidth,
+    required this.itemCount,
+    required this.colors,
+    required this.prismColors,
+    required this.liquidGlass,
+    required this.glassOpacity,
+    required this.reducedMotion,
+  });
+
+  final double position;
+  final double velocity;
+  final double itemWidth;
+  final int itemCount;
+  final ColorScheme colors;
+  final List<Color> prismColors;
+  final bool liquidGlass;
+  final double glassOpacity;
+  final bool reducedMotion;
+
+  @override
+  Widget build(BuildContext context) {
+    final highContrast = MediaQuery.highContrastOf(context);
+    final tokens = GlassTokens.of(context);
+    final blurSigma = liquidGlass && !highContrast
+        ? tokens.blur.clamp(0.0, 8.0).toDouble()
+        : 0.0;
+    final geometry = _LiquidBubbleGeometry(
+      position: position,
+      velocity: reducedMotion ? 0 : velocity,
+      itemWidth: itemWidth,
+      itemCount: itemCount,
+      morph: liquidGlass && !reducedMotion,
+    );
+    final clipper = _LiquidBubbleClipper(geometry);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (blurSigma > 0)
+          ClipPath(
+            clipper: clipper,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+              child: const ColoredBox(color: Colors.transparent),
+            ),
+          ),
+        CustomPaint(
+          key: const ValueKey('liquid-glass-tab-bubble'),
+          painter: _LiquidBubblePainter(
+            geometry: geometry,
+            colors: colors,
+            prismColors: prismColors,
+            liquidGlass: liquidGlass,
+            glassOpacity: glassOpacity,
+            highContrast: highContrast,
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ],
+    );
+  }
+}
+
+class _LiquidBubbleGeometry {
+  const _LiquidBubbleGeometry({
+    required this.position,
+    required this.velocity,
+    required this.itemWidth,
+    required this.itemCount,
+    required this.morph,
+  });
+
+  final double position;
+  final double velocity;
+  final double itemWidth;
+  final int itemCount;
+  final bool morph;
+
+  double get direction => velocity.sign.toDouble();
+  double get stretch =>
+      morph ? (velocity.abs() / 5.5).clamp(0.0, 1.0).toDouble() : 0;
+  double get sweepProgress {
+    if (direction == 0) {
+      return .5;
+    }
+    final fraction = position - position.floorToDouble();
+    return (direction > 0 ? fraction : 1 - fraction).clamp(0.0, 1.0).toDouble();
+  }
+
+  Path path(Size size) {
+    final width = math.max(0.0, itemWidth - 4).toDouble();
+    final top = 2.0;
+    final bottom = size.height - 2;
+    final height = math.max(0.0, bottom - top).toDouble();
+    if (width == 0 || height == 0 || itemCount == 0) {
+      return Path();
+    }
+
+    final index = position.clamp(0.0, (itemCount - 1).toDouble()).toDouble();
+    final centerX = (index + .5) * itemWidth;
+    final amount = stretch;
+    final direction = this.direction;
+    final headExtension = width * .24 * amount;
+    final tailPinch = height * .13 * amount;
+    final rawLeft =
+        centerX -
+        width / 2 -
+        (direction < 0 ? headExtension : 0) +
+        (direction > 0 ? tailPinch : 0);
+    final rawRight =
+        centerX +
+        width / 2 +
+        (direction > 0 ? headExtension : 0) -
+        (direction < 0 ? tailPinch : 0);
+    final left = rawLeft.clamp(0.0, size.width).toDouble();
+    final right = rawRight.clamp(left, size.width).toDouble();
+    final headBulge = height * .14 * amount;
+    final leftSide = (direction < 0 ? left - headBulge : left + tailPinch)
+        .clamp(0.0, size.width)
+        .toDouble();
+    final rightSide = (direction > 0 ? right + headBulge : right - tailPinch)
+        .clamp(leftSide, size.width)
+        .toDouble();
+    final middleY = (top + bottom) / 2;
+    final radius = math.min(height / 2, (right - left) / 2).toDouble();
+
+    return Path()
+      ..moveTo(left + radius, top)
+      ..cubicTo(
+        left + radius * .4,
+        top,
+        right - radius * .4,
+        top,
+        right - radius,
+        top,
+      )
+      ..cubicTo(
+        right - radius * .2,
+        top,
+        rightSide,
+        middleY - radius * .32,
+        rightSide,
+        middleY,
+      )
+      ..cubicTo(
+        rightSide,
+        middleY + radius * .32,
+        right - radius * .2,
+        bottom,
+        right - radius,
+        bottom,
+      )
+      ..cubicTo(
+        right - radius * .4,
+        bottom,
+        left + radius * .4,
+        bottom,
+        left + radius,
+        bottom,
+      )
+      ..cubicTo(
+        left + radius * .2,
+        bottom,
+        leftSide,
+        middleY + radius * .32,
+        leftSide,
+        middleY,
+      )
+      ..cubicTo(
+        leftSide,
+        middleY - radius * .32,
+        left + radius * .2,
+        top,
+        left + radius,
+        top,
+      )
+      ..close();
+  }
+}
+
+class _LiquidBubbleClipper extends CustomClipper<Path> {
+  const _LiquidBubbleClipper(this.geometry);
+
+  final _LiquidBubbleGeometry geometry;
+
+  @override
+  Path getClip(Size size) => geometry.path(size);
+
+  @override
+  bool shouldReclip(covariant _LiquidBubbleClipper oldClipper) =>
+      geometry.position != oldClipper.geometry.position ||
+      geometry.velocity != oldClipper.geometry.velocity ||
+      geometry.itemWidth != oldClipper.geometry.itemWidth ||
+      geometry.morph != oldClipper.geometry.morph;
+}
+
+class _LiquidBubblePainter extends CustomPainter {
+  const _LiquidBubblePainter({
+    required this.geometry,
+    required this.colors,
+    required this.prismColors,
+    required this.liquidGlass,
+    required this.glassOpacity,
+    required this.highContrast,
+  });
+
+  final _LiquidBubbleGeometry geometry;
+  final ColorScheme colors;
+  final List<Color> prismColors;
+  final bool liquidGlass;
+  final double glassOpacity;
+  final bool highContrast;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = geometry.path(size);
+    final bounds = path.getBounds();
+    if (bounds.isEmpty) {
+      return;
+    }
+    final light = colors.brightness == Brightness.light;
+    final glass = liquidGlass && !highContrast;
+    canvas.drawShadow(
+      path,
+      colors.shadow.withValues(alpha: light ? .16 : .36),
+      glass ? 8 : 2,
+      true,
+    );
+
+    final tint = prismColors.length >= 3 ? prismColors[0] : colors.primary;
+    final fill = Paint();
+    if (glass) {
+      final fillOpacity = (glassOpacity * .56).clamp(.32, .52).toDouble();
+      fill.shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: fillOpacity * (light ? .78 : .52)),
+          Color.alphaBlend(
+            tint.withValues(alpha: light ? .10 : .18),
+            colors.secondaryContainer.withValues(alpha: fillOpacity),
+          ),
+          Color.alphaBlend(
+            (prismColors.length >= 3 ? prismColors[2] : colors.primary)
+                .withValues(alpha: light ? .12 : .20),
+            colors.surfaceContainerHigh.withValues(
+              alpha: fillOpacity * (light ? .78 : .92),
+            ),
+          ),
+        ],
+        stops: const [0, .46, 1],
+      ).createShader(bounds);
+    } else {
+      fill.color = colors.secondaryContainer;
+    }
+    canvas.drawPath(path, fill);
+
+    if (glass) {
+      canvas.save();
+      canvas.clipPath(path);
+      final motion = geometry.stretch;
+      final direction = geometry.direction;
+      final reflectionCenter = Offset(
+        bounds.left + bounds.width * (.20 + geometry.sweepProgress * .60),
+        bounds.top + bounds.height * .24,
+      );
+      final reflectionRect = Rect.fromCenter(
+        center: reflectionCenter,
+        width: bounds.width * .58,
+        height: bounds.height * .54,
+      );
+      canvas.drawOval(
+        reflectionRect,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              Colors.white.withValues(alpha: light ? .38 : .22),
+              Colors.white.withValues(alpha: light ? .12 : .07),
+              Colors.transparent,
+            ],
+            stops: const [0, .52, 1],
+          ).createShader(reflectionRect),
+      );
+      final sweepRect = Rect.fromCenter(
+        center: Offset(reflectionCenter.dx, bounds.center.dy),
+        width: math.max(8, bounds.width * .17).toDouble(),
+        height: bounds.height * .80,
+      );
+      canvas.save();
+      canvas.translate(sweepRect.center.dx, sweepRect.center.dy);
+      canvas.rotate(direction * motion * .18);
+      final localSweepRect = Rect.fromCenter(
+        center: Offset.zero,
+        width: sweepRect.width,
+        height: sweepRect.height,
+      );
+      canvas.drawOval(
+        localSweepRect,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.white.withValues(alpha: light ? .34 : .20),
+              Colors.transparent,
+              Colors.white.withValues(alpha: light ? .12 : .07),
+            ],
+          ).createShader(localSweepRect),
+      );
+      canvas.restore();
+      final sheen = Path()
+        ..moveTo(bounds.left + bounds.height * .55, bounds.top + 2)
+        ..quadraticBezierTo(
+          bounds.center.dx,
+          bounds.top - bounds.height * .02,
+          bounds.right - bounds.height * .55,
+          bounds.top + 2,
+        );
+      canvas.drawPath(
+        sheen,
+        Paint()
+          ..color = Colors.white.withValues(alpha: light ? .86 : .58)
+          ..strokeWidth = 1.15
+          ..strokeCap = StrokeCap.round
+          ..style = PaintingStyle.stroke,
+      );
+      canvas.restore();
+    }
+
+    final outline = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = highContrast ? 1.5 : 1.05
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: glass
+            ? [
+                Colors.white.withValues(alpha: light ? .96 : .66),
+                Colors.white.withValues(alpha: light ? .48 : .22),
+                tint.withValues(alpha: light ? .34 : .48),
+              ]
+            : [
+                colors.outline.withValues(alpha: .85),
+                colors.outline.withValues(alpha: .85),
+              ],
+      ).createShader(bounds);
+    canvas.drawPath(path, outline);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LiquidBubblePainter oldDelegate) =>
+      geometry.position != oldDelegate.geometry.position ||
+      geometry.velocity != oldDelegate.geometry.velocity ||
+      geometry.itemWidth != oldDelegate.geometry.itemWidth ||
+      geometry.itemCount != oldDelegate.geometry.itemCount ||
+      geometry.morph != oldDelegate.geometry.morph ||
+      colors != oldDelegate.colors ||
+      !listEquals(prismColors, oldDelegate.prismColors) ||
+      liquidGlass != oldDelegate.liquidGlass ||
+      glassOpacity != oldDelegate.glassOpacity ||
+      highContrast != oldDelegate.highContrast;
 }
 
 /// Desktop/tablet Liquid Glass navigation rail for wide viewports (≥ 880px).
@@ -362,7 +747,9 @@ class _LiquidGlassNavRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final duration = reduced ? Duration.zero : const Duration(milliseconds: 200);
+    final duration = reduced
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
@@ -376,17 +763,17 @@ class _LiquidGlassNavRail extends StatelessWidget {
           width: 78,
           child: Column(
             children: [
-              const ChemBuddyLogo(
-                size: 46,
-                animated: true,
-                showBadge: true,
-              ),
+              const ChemBuddyLogo(size: 46, animated: true, showBadge: true),
               const SizedBox(height: 18),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    for (var i = 0; i < _Material3ExpressiveNavBar.labels.length; i++)
+                    for (
+                      var i = 0;
+                      i < _Material3ExpressiveNavBar.labels.length;
+                      i++
+                    )
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: _RailItem(
@@ -467,7 +854,9 @@ class _RailItem extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 10.5,
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                         color: selected
                             ? colors.onSecondaryContainer
                             : colors.onSurfaceVariant,
