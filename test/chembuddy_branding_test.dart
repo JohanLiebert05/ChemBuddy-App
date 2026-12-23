@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:chem_buddy/core/widgets/branding/chembuddy_mascot.dart';
-import 'package:chem_buddy/core/widgets/branding/chembuddy_logo.dart';
+import 'package:chem_buddy/core/widgets/branding/chembuddy_logo.dart'
+    hide ChemBuddyWordmark;
 import 'package:chem_buddy/core/widgets/branding/chembuddy_wordmark.dart';
 
 import 'package:chem_buddy/core/widgets/benzene_loading_indicator.dart';
