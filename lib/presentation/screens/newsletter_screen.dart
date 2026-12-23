@@ -454,7 +454,7 @@ class _NewsletterScreenState extends State<NewsletterScreen>
                     child: RefreshIndicator(
                       onRefresh: () => _fetchNews(force: true),
                       child: ListView(
-                        scrollCacheExtent: 650,
+                        scrollCacheExtent: const ScrollCacheExtent.pixels(650),
                         addRepaintBoundaries: true,
                         padding: const EdgeInsets.fromLTRB(20, 10, 20, 44),
                         children: [
