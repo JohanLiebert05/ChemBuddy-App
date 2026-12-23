@@ -1,4 +1,6 @@
-# ChemBuddy 3.6.0 by Prajwal A Kambar
+# ChemBuddy 3.9.10 by Prajwal A Kambar
+
+- Maintenance release: version 3.9.10 (build 44). No feature changes from 3.9.9.
 
 - The Library now includes a searchable offline periodic table with all 118 elements, property views and a temperature control that illustrates approximate states.
 - The Chemistry Toolkit includes three virtual labs covering solution dilution, metal density and acid-base titration.

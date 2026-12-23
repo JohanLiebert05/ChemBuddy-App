@@ -2,12 +2,13 @@
 class AppVersionConfig {
   const AppVersionConfig._();
 
-  static const String versionName = '3.9.9';
-  static const int buildNumber = 43;
+  static const String versionName = '3.9.10';
+  static const int buildNumber = 44;
   static const bool isBeta = true;
   static const String packageName = 'com.chembuddy.chem_buddy';
 
   static const List<String> releaseNotes = [
+    'Maintenance release: version 3.9.10 (build 44).',
     'Premium translucent interface with adaptive navigation and refined visual effects.',
     'Animated 3D crystal lattice ChemBuddy emblem with a smoother launch sequence.',
     'Advanced PDF Study Viewer with page thumbnails, document outline, search, zoom, rotation, and persistent notes.',
