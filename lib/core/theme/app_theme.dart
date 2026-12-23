@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'appearance.dart';
+import 'app_typography.dart';
 import '../widgets/expressive_motion.dart';
 
 class AppTheme {
@@ -186,49 +186,19 @@ class AppTheme {
     final fanGlass =
         ThemePalette.isFan(appearance.seed) &&
         appearance.glass != GlassStyle.solid;
-    final body = useGoogleFonts
-        ? GoogleFonts.dmSansTextTheme(base.textTheme)
-        : base.textTheme;
-    final headings = useGoogleFonts
-        ? GoogleFonts.plusJakartaSansTextTheme(base.textTheme)
-        : base.textTheme;
-    final text = body.copyWith(
-      headlineLarge: headings.headlineLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -1.0,
-        height: 1.15,
-      ),
-      headlineMedium: headings.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -.75,
-        height: 1.18,
-      ),
-      headlineSmall: headings.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -.5,
-        height: 1.22,
-      ),
-      titleLarge: headings.titleLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -.35,
-      ),
-      titleMedium: headings.titleMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        letterSpacing: -.2,
-      ),
-      labelLarge: headings.labelLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-        letterSpacing: -.05,
-      ),
+    final text = AppTypography.buildTextTheme(
+      base.textTheme,
+      colors,
+      useGoogleFonts: useGoogleFonts,
     );
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(20),
     );
     final inputBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(16),
       borderSide: BorderSide(
         color: colors.outlineVariant.withValues(alpha: .55),
-        width: 0.8,
+        width: 0.9,
       ),
     );
     return _themeCache[cacheKey] = base.copyWith(
@@ -256,7 +226,12 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: text.titleLarge,
+        titleSpacing: AppSpacing.base,
+        titleTextStyle: text.titleLarge?.copyWith(
+          fontSize: 19.5,
+          fontWeight: FontWeight.w600,
+          color: colors.onSurface,
+        ),
       ),
       cardTheme: CardThemeData(
         color: colors.surfaceContainerLow,
@@ -272,7 +247,11 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: colors.surfaceContainerLow,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        titleTextStyle: text.titleLarge,
+        contentTextStyle: text.bodyMedium?.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: colors.surfaceContainerLow,
@@ -280,7 +259,7 @@ class AppTheme {
         showDragHandle: true,
         dragHandleColor: colors.outlineVariant,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -291,16 +270,31 @@ class AppTheme {
         focusedBorder: inputBorder.copyWith(
           borderSide: BorderSide(color: colors.primary, width: 1.4),
         ),
+        labelStyle: text.bodyMedium?.copyWith(
+          color: colors.onSurfaceVariant,
+          fontWeight: FontWeight.w500,
+        ),
+        hintStyle: text.bodyMedium?.copyWith(
+          color: colors.onSurfaceVariant.withValues(alpha: 0.72),
+        ),
+        helperStyle: text.labelSmall,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 15,
+          horizontal: 16,
+          vertical: 14,
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colors.surfaceContainer,
         indicatorColor: colors.secondaryContainer,
         elevation: 0,
-        height: 70,
+        height: 68,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return text.labelMedium?.copyWith(
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? colors.onSurface : colors.onSurfaceVariant,
+          );
+        }),
       ),
       tabBarTheme: TabBarThemeData(
         indicatorSize: TabBarIndicatorSize.tab,
@@ -308,37 +302,54 @@ class AppTheme {
         dividerColor: Colors.transparent,
         labelColor: colors.onSecondaryContainer,
         unselectedLabelColor: colors.onSurfaceVariant,
+        labelStyle: text.labelLarge?.copyWith(fontSize: 13.5),
+        unselectedLabelStyle: text.labelLarge?.copyWith(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+        ),
         indicator: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           color: colors.secondaryContainer,
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: colors.surfaceContainer,
         selectedColor: colors.secondaryContainer,
+        labelStyle: text.labelMedium?.copyWith(color: colors.onSurface),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         side: BorderSide(
           color: colors.outlineVariant.withValues(alpha: .45),
           width: 0.8,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 48),
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+          textStyle: text.labelLarge,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
+          textStyle: text.labelLarge,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           side: BorderSide(color: colors.outlineVariant, width: 1),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
           ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(44, 44),
+          textStyle: text.labelLarge,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -350,12 +361,15 @@ class AppTheme {
         shape: shape,
       ),
       dividerTheme: DividerThemeData(
-        color: colors.outlineVariant.withValues(alpha: .5),
-        thickness: .5,
+        color: colors.outlineVariant.withValues(alpha: .45),
+        thickness: 0.6,
       ),
       listTileTheme: ListTileThemeData(
         iconColor: colors.primary,
         textColor: colors.onSurface,
+        titleTextStyle: text.titleSmall,
+        subtitleTextStyle: text.bodySmall,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: colors.primary,

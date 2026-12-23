@@ -457,34 +457,27 @@ class _NewsletterScreenState extends State<NewsletterScreen>
                       child: ListView(
                         scrollCacheExtent: const ScrollCacheExtent.pixels(650),
                         addRepaintBoundaries: true,
-                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 44),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 48),
                         children: [
                           // Editorial Masthead
                           Text(
                             'EDITION · ${todayLabel.toUpperCase()}',
                             style: TextStyle(
                               fontSize: 11,
-                              letterSpacing: 1.2,
-                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.9,
+                              fontWeight: FontWeight.w600,
                               color: colors.primary,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'ChemBuddy Journal',
-                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.7,
-                            ),
+                            style: Theme.of(context).textTheme.headlineMedium,
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'World chemistry discoveries from credible publishers & curiosity-driven science reads.',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              height: 1.42,
-                              color: colors.onSurfaceVariant,
-                            ),
+                            style: Theme.of(context).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 12),
                           // Live Editorial Sync Status Bar
@@ -1342,28 +1335,21 @@ class _SectionHeader extends StatelessWidget {
         Text(
           eyebrow,
           style: TextStyle(
-            fontSize: 10.5,
-            letterSpacing: 1.0,
-            fontWeight: FontWeight.w800,
+            fontSize: 11,
+            letterSpacing: 0.85,
+            fontWeight: FontWeight.w600,
             color: accent ?? colors.primary,
           ),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 4),
         Text(
           title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.35,
-          ),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 4),
         Text(
           subtitle,
-          style: TextStyle(
-            fontSize: 13,
-            height: 1.4,
-            color: colors.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
     );
@@ -1724,10 +1710,7 @@ class _NewsArticleCard extends StatelessWidget {
             item.title,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              height: 1.28,
-            ),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 6),
           Text(
@@ -1813,10 +1796,7 @@ class _CuriousArticleCard extends StatelessWidget {
             read.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              height: 1.28,
-            ),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 6),
           Text(

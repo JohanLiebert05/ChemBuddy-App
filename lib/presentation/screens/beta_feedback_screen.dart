@@ -76,31 +76,34 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
       backgroundColor: colors.surface,
       appBar: AppBar(title: const Text('Beta Feedback & Version')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 48),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 48),
         children: [
           // Version & Release Notes Card
           GlowCard(
-            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.primaryContainer,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        'BETA · v${AppVersionConfig.versionName} (Build ${AppVersionConfig.buildNumber})',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          color: colors.onPrimaryContainer,
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          'BETA · v${AppVersionConfig.versionName} (Build ${AppVersionConfig.buildNumber})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: colors.onPrimaryContainer,
+                          ),
                         ),
                       ),
                     ),
@@ -109,11 +112,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                 const SizedBox(height: 12),
                 Text(
                   'What\'s New in This Beta',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                    color: colors.onSurface,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 6),
                 for (final note in AppVersionConfig.releaseNotes)
@@ -156,25 +155,17 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
 
           // Feedback Submission Form
           GlowCard(
-            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Send Beta Feedback',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                    color: colors.onSurface,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Report a bug, suggest a chemistry tool, or share UI feedback directly with Prajwal.',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: colors.onSurfaceVariant,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -195,19 +186,23 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _titleCtrl,
+                  maxLength: 160,
                   decoration: const InputDecoration(
                     labelText: 'Short summary',
                     hintText: 'e.g. PDF zoom lag on large textbook',
+                    counterText: '',
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _messageCtrl,
                   maxLines: 4,
+                  maxLength: 2000,
                   decoration: const InputDecoration(
                     labelText: 'Details',
                     hintText: 'What happened or what would you like improved?',
                     alignLabelWithHint: true,
+                    counterText: '',
                   ),
                 ),
                 const SizedBox(height: 14),

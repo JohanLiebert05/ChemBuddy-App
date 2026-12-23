@@ -96,3 +96,14 @@ jobs:
             ChemBuddy-v*.aab
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Publish GitHub Release with APKs
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ChemBuddy ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            ChemBuddy-v*.apk
+            ChemBuddy-v*.sha256
+            ChemBuddy-v*.aab

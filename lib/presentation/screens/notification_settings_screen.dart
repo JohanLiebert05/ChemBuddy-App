@@ -91,18 +91,12 @@ class _NotificationSettingsScreenState
                         prefs.enabled
                             ? 'Smart Nudges Active'
                             : 'Notifications Paused',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15.5,
-                          color: colors.onSurface,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         'Witty chemistry banter, 1-tap attendance & study recall.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: colors.onSurfaceVariant,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
                   ),
@@ -143,11 +137,7 @@ class _NotificationSettingsScreenState
                           NotificationService.buildMissingSubjectsBanter(
                             sem,
                           ).title,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                            color: colors.onSurface,
-                          ),
+                          style: Theme.of(context).textTheme.titleSmall,
                         ),
                       ),
                     ],
@@ -155,13 +145,9 @@ class _NotificationSettingsScreenState
                   const SizedBox(height: 6),
                   Text(
                     NotificationService.buildMissingSubjectsBanter(sem).body,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.4,
-                      color: colors.onSurfaceVariant,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   FilledButton.tonalIcon(
                     onPressed: () {
                       Navigator.of(context).pop();
@@ -175,7 +161,7 @@ class _NotificationSettingsScreenState
             ),
           ],
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
           // 3. Live Witty Study Banter Preview Card
           GlowCard(

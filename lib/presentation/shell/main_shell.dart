@@ -171,7 +171,7 @@ class _Material3ExpressiveNavBarState extends State<_Material3ExpressiveNavBar>
       } else {
         _pillSpring.animateWith(
           SpringSimulation(
-            const SpringDescription(mass: 1, stiffness: 420, damping: 33),
+            const SpringDescription(mass: 1, stiffness: 380, damping: 29),
             _pillSpring.value,
             target,
             _pillSpring.velocity,
@@ -192,32 +192,58 @@ class _Material3ExpressiveNavBarState extends State<_Material3ExpressiveNavBar>
     final colors = Theme.of(context).colorScheme;
     final reduced = MediaQuery.disableAnimationsOf(context);
     final prism = PrismTokens.of(context);
+    final glass = GlassTokens.of(context);
+    final isLight = colors.brightness == Brightness.light;
+    final highContrast = MediaQuery.highContrastOf(context);
+    final useGlass = !highContrast && glass.blur > 0;
     final duration = reduced
         ? Duration.zero
         : const Duration(milliseconds: 220);
     final height =
-        62.0 + (MediaQuery.textScalerOf(context).scale(11) - 11).clamp(0, 28);
+        64.0 + (MediaQuery.textScalerOf(context).scale(11) - 11).clamp(0, 28);
+
+    final activeFg = useGlass ? colors.primary : colors.onSecondaryContainer;
+    final inactiveFg = colors.onSurfaceVariant.withValues(
+      alpha: isLight ? 0.78 : 0.74,
+    );
 
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.only(bottom: 10),
+      minimum: const EdgeInsets.only(bottom: 12),
       child: LiquidGlassContainer(
         margin: const EdgeInsets.symmetric(horizontal: 14),
         borderRadius: 34,
-        blurSigma: 20,
+        blurSigma: 26,
         enableBlur: true,
-        backgroundColor: colors.surfaceContainer,
-        borderColor: colors.outlineVariant.withValues(alpha: .42),
+        backgroundColor: useGlass
+            ? (isLight
+                ? Colors.white.withValues(alpha: 0.72)
+                : const Color(0xFF141824).withValues(alpha: 0.68))
+            : colors.surfaceContainer,
+        borderColor: useGlass
+            ? (isLight
+                ? Colors.white.withValues(alpha: 0.88)
+                : Colors.white.withValues(alpha: 0.18))
+            : colors.outlineVariant.withValues(alpha: .42),
+        borderWidth: useGlass ? 1.0 : 0.75,
         shadows: [
           BoxShadow(
             color: Colors.black.withValues(
-              alpha: colors.brightness == Brightness.light ? .06 : .22,
+              alpha: isLight ? .08 : .34,
             ),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+            blurRadius: 28,
+            spreadRadius: -4,
+            offset: const Offset(0, 12),
           ),
+          if (useGlass)
+            BoxShadow(
+              color: colors.primary.withValues(alpha: isLight ? .08 : .14),
+              blurRadius: 20,
+              spreadRadius: -6,
+              offset: const Offset(0, 4),
+            ),
         ],
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(5),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final itemWidth =
@@ -235,14 +261,14 @@ class _Material3ExpressiveNavBarState extends State<_Material3ExpressiveNavBar>
                       animation: _pillSpring,
                       builder: (context, child) {
                         final clampedPos = _pillSpring.value.clamp(
-                          -0.15,
-                          _Material3ExpressiveNavBar.labels.length - 0.85,
+                          -0.18,
+                          _Material3ExpressiveNavBar.labels.length - 0.82,
                         );
-                        // Subtle horizontal stretch while gliding at high velocity
+                        // Fluid iOS-like liquid lens stretch while gliding across tabs
                         final velocityStretch =
-                            (1.0 + (_pillSpring.velocity.abs() * 0.012)).clamp(
+                            (1.0 + (_pillSpring.velocity.abs() * 0.015)).clamp(
                               1.0,
-                              1.08,
+                              1.11,
                             );
                         return Transform.translate(
                           offset: Offset(clampedPos * itemWidth, 0),
@@ -250,20 +276,71 @@ class _Material3ExpressiveNavBarState extends State<_Material3ExpressiveNavBar>
                             scaleX: reduced ? 1.0 : velocityStretch,
                             scaleY: reduced
                                 ? 1.0
-                                : (2.0 - velocityStretch).clamp(0.94, 1.0),
+                                : (2.0 - velocityStretch).clamp(0.92, 1.0),
                             child: child,
                           ),
                         );
                       },
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(28),
-                          color: prism.enabled
-                              ? Color.alphaBlend(
-                                  prism.colors.first.withValues(alpha: .12),
-                                  colors.secondaryContainer,
+                          borderRadius: BorderRadius.circular(29),
+                          gradient: useGlass
+                              ? LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: isLight
+                                      ? [
+                                          Colors.white.withValues(alpha: 0.92),
+                                          Color.alphaBlend(
+                                            colors.primary.withValues(
+                                              alpha: prism.enabled ? 0.14 : 0.10,
+                                            ),
+                                            Colors.white.withValues(alpha: 0.72),
+                                          ),
+                                        ]
+                                      : [
+                                          Colors.white.withValues(alpha: 0.18),
+                                          colors.primary.withValues(
+                                            alpha: prism.enabled ? 0.24 : 0.18,
+                                          ),
+                                        ],
                                 )
-                              : colors.secondaryContainer,
+                              : null,
+                          color: useGlass
+                              ? null
+                              : (prism.enabled
+                                  ? Color.alphaBlend(
+                                      prism.colors.first.withValues(alpha: .12),
+                                      colors.secondaryContainer,
+                                    )
+                                  : colors.secondaryContainer),
+                          border: useGlass
+                              ? Border.all(
+                                  color: isLight
+                                      ? Colors.white.withValues(alpha: 0.95)
+                                      : Colors.white.withValues(alpha: 0.22),
+                                  width: 0.85,
+                                )
+                              : null,
+                          boxShadow: useGlass
+                              ? [
+                                  BoxShadow(
+                                    color: colors.primary.withValues(
+                                      alpha: isLight ? 0.14 : 0.22,
+                                    ),
+                                    blurRadius: 14,
+                                    spreadRadius: -3,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                      alpha: isLight ? 0.05 : 0.20,
+                                    ),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ]
+                              : null,
                         ),
                       ),
                     ),
@@ -282,12 +359,16 @@ class _Material3ExpressiveNavBarState extends State<_Material3ExpressiveNavBar>
                             onTap: () => widget.onTabSelected(i),
                             child: ExcludeSemantics(
                               child: SpringPress(
-                                pressedScale: .94,
+                                pressedScale: .93,
                                 child: Material(
                                   color: Colors.transparent,
                                   child: InkWell(
                                     onTap: () => widget.onTabSelected(i),
-                                    borderRadius: BorderRadius.circular(28),
+                                    borderRadius: BorderRadius.circular(29),
+                                    splashColor: colors.primary.withValues(
+                                      alpha: 0.08,
+                                    ),
+                                    highlightColor: Colors.transparent,
                                     child: SizedBox(
                                       height: height,
                                       child: Column(
@@ -295,7 +376,7 @@ class _Material3ExpressiveNavBarState extends State<_Material3ExpressiveNavBar>
                                             MainAxisAlignment.center,
                                         children: [
                                           AnimatedScale(
-                                            scale: selected ? 1.06 : 1.0,
+                                            scale: selected ? 1.08 : 1.0,
                                             duration: duration,
                                             curve: kExpressiveCurve,
                                             child: Icon(
@@ -306,24 +387,24 @@ class _Material3ExpressiveNavBarState extends State<_Material3ExpressiveNavBar>
                                                         .icons[i],
                                               size: 22,
                                               color: selected
-                                                  ? colors.onSecondaryContainer
-                                                  : colors.onSurfaceVariant,
+                                                  ? activeFg
+                                                  : inactiveFg,
                                             ),
                                           ),
-                                          const SizedBox(height: 4),
+                                          const SizedBox(height: 3.5),
                                           Text(
                                             label,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 11,
-                                              letterSpacing: -0.1,
+                                              fontSize: 11.2,
+                                              letterSpacing: 0.1,
                                               fontWeight: selected
                                                   ? FontWeight.w700
                                                   : FontWeight.w500,
                                               color: selected
-                                                  ? colors.onSecondaryContainer
-                                                  : colors.onSurfaceVariant,
+                                                  ? activeFg
+                                                  : inactiveFg,
                                             ),
                                           ),
                                         ],
@@ -441,7 +522,29 @@ class _RailItem extends StatelessWidget {
             duration: duration,
             curve: kExpressiveCurve,
             decoration: BoxDecoration(
-              color: selected ? colors.secondaryContainer : Colors.transparent,
+              gradient: selected
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: colors.brightness == Brightness.light
+                          ? [
+                              Colors.white.withValues(alpha: 0.90),
+                              colors.primary.withValues(alpha: 0.12),
+                            ]
+                          : [
+                              Colors.white.withValues(alpha: 0.16),
+                              colors.primary.withValues(alpha: 0.22),
+                            ],
+                    )
+                  : null,
+              border: selected
+                  ? Border.all(
+                      color: Colors.white.withValues(
+                        alpha: colors.brightness == Brightness.light ? 0.9 : 0.2,
+                      ),
+                      width: 0.8,
+                    )
+                  : null,
               borderRadius: BorderRadius.circular(20),
             ),
             child: InkWell(

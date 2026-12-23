@@ -1,4 +1,5 @@
 import '../../core/widgets/molecule_3d/molecule_3d_models.dart';
+import 'expanded_reaction_3d_models.dart';
 import 'postgraduate_reaction_data.dart';
 
 /// Curated library of 3D molecular structures for MSc Chemistry reaction mechanisms.
@@ -3396,18 +3397,25 @@ class Reaction3DDatabase {
   };
 
   /// Returns 3D structure set for a mechanism ID.
-  static Reaction3DSet? get3DSet(String id) =>
-      _catalog[id.toLowerCase()] ??
-      PostgraduateReactionData.molecular3DSets[id.toLowerCase()];
+  static Reaction3DSet? get3DSet(String id) {
+    final key = id.toLowerCase();
+    return _catalog[key] ??
+        PostgraduateReactionData.molecular3DSets[key] ??
+        ExpandedReaction3DModels.organicReactionSets[key];
+  }
 
   /// Returns true if 3D molecular structures are available for this reaction.
-  static bool has3D(String id) =>
-      _catalog.containsKey(id.toLowerCase()) ||
-      PostgraduateReactionData.molecular3DSets.containsKey(id.toLowerCase());
+  static bool has3D(String id) {
+    final key = id.toLowerCase();
+    return _catalog.containsKey(key) ||
+        PostgraduateReactionData.molecular3DSets.containsKey(key) ||
+        ExpandedReaction3DModels.organicReactionSets.containsKey(key);
+  }
 
   /// Returns all available 3D reaction IDs.
   static List<String> get availableIds => [
     ..._catalog.keys,
     ...PostgraduateReactionData.molecular3DSets.keys,
+    ...ExpandedReaction3DModels.organicReactionSets.keys,
   ];
 }

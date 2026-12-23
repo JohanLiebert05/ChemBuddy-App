@@ -60,12 +60,7 @@ class StudyPrioritiesCard extends StatelessWidget {
                   children: [
                     Text(
                       'Study Priorities',
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.25,
-                        color: colors.onSurface,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -76,10 +71,7 @@ class StudyPrioritiesCard extends StatelessWidget {
                                 : (hasStudyData
                                       ? 'Your progress, at a glance'
                                       : 'Ready when you are')),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colors.onSurfaceVariant,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 ),
@@ -172,11 +164,9 @@ class StudyPrioritiesCard extends StatelessWidget {
                     children: [
                       Text(
                         topic,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: colors.onSurface,
-                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: 2),
                       Text(

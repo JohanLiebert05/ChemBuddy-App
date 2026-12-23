@@ -23,27 +23,33 @@ class RagService {
   }) async {
     debugPrint('[RAG] Incoming question: "$question" | mode: ${mode ?? "quick"} | subject: ${subject ?? "none"} | doc: ${documentName ?? "none"} | history: ${history?.length ?? 0} msgs');
 
-    // 1. Try remote cloud first if configured
-    if (remote.configured) {
+    // 1. Only hit the RAG vector-search Edge Function when a PDF/document is attached.
+    // Normal chemistry queries skip the extra RAG round-trip and go straight to
+    // the low-latency Gemini Orchestrator for ~2x faster replies.
+    final hasAttachedDoc =
+        (documentText != null && documentText.isNotEmpty) ||
+        (documentId != null && documentId.isNotEmpty);
+    if (remote.configured && hasAttachedDoc) {
       try {
-        final response = await remote.invokeFunction('ask-chembuddy', {
-          'question': question,
-          'subject': ?subject,
-          'document_text': ?documentText,
-          'document_name': ?documentName,
-          // Pass document_id for scoped RAG retrieval
-          'document_id': ?documentId,
-          // Use pdf_grounded mode when a document is attached and not in general mode
-          'mode': documentText != null && documentText.isNotEmpty
-              ? (mode == 'simple' || mode == 'general' ? mode : 'pdf_grounded')
-              : (mode ?? 'quick'),
-          if (history != null) 'history': history.map((e) => e.toJson()).toList(),
-        });
+        final response = await remote.invokeFunction(
+          'ask-chembuddy',
+          {
+            'question': question,
+            'subject': ?subject,
+            'document_text': ?documentText,
+            'document_name': ?documentName,
+            'document_id': ?documentId,
+            'mode': mode == 'simple' || mode == 'general' ? mode : 'pdf_grounded',
+            if (history != null) 'history': history.map((e) => e.toJson()).toList(),
+          },
+          timeout: const Duration(seconds: 18),
+          maxRetries: 0,
+        );
         if (response is Map<String, dynamic> && response['answer'] != null) {
           return RagResponse.fromJson(response);
         }
       } catch (e) {
-        debugPrint('[RAG] Cloud ask-chembuddy failed, trying direct Gemini Orchestrator: $e');
+        debugPrint('[RAG] Cloud ask-chembuddy failed, falling back to Gemini Orchestrator: $e');
       }
     }
 
@@ -56,13 +62,10 @@ class RagService {
             'Answer chemistry and closely related chemical applications. For unrelated questions, ask the user to ask a chemistry-related question.\n'
             'Format responses cleanly using standard markdown. Always provide COMPLETE, comprehensive answers. Never truncate or stop mid-explanation. Cover the full topic thoroughly.';
       } else if (mode == 'quick' || mode == null || mode == 'normal') {
-        systemInstruction = 'You are ChemBuddy AI, a specialized Science & Chemistry AI assistant.\n'
-            'STRICT DOMAIN RESTRICTION: Answer only chemistry and closely related chemical applications, spectroscopy, laboratory techniques, and chemical calculations.\n'
-            'If the user asks about an unrelated non-science topic (such as pop culture, movies, sports, entertainment gossip, non-scientific politics, gaming, creative fiction unrelated to science, or casual small talk), DO NOT answer the non-science question. Instead, decline politely with this exact message:\n'
+        systemInstruction = 'You are ChemBuddy AI, a fast, accurate Chemistry tutor.\n'
+            'STRICT DOMAIN: Answer only chemistry and closely related chemical applications, spectroscopy, lab techniques, and chemical calculations. For unrelated topics, reply exactly:\n'
             '"Please ask a chemistry-related question, such as reactions, compounds, spectroscopy, chemical calculations, or laboratory chemistry."\n'
-            'For chemistry questions, provide a COMPLETE, thorough, and well-structured response. Cover ALL relevant aspects including definitions, principles, mechanisms, examples, and applications. Use chemical formulas with LaTeX notation (\$\$'
-            '...\$\$'
-            ' for display math, \$...\$ for inline math), reaction equations, and proper scientific terminology. Structure your answer with clear headings, bullet points, and step-by-step explanations where appropriate. NEVER truncate or cut short — always finish every explanation fully.';
+            'SPEED & CLARITY: Give a crisp, direct, scannable answer (under ~180 words unless equations require more). Lead with the core answer in 1–2 lines, followed by 3–5 concise bullet points and key balanced equations or formulas using clean LaTeX (\$...\$). No filler.';
       } else if (mode == '2m') {
         systemInstruction = 'Format as a high-scoring 2-Mark university short answer: 1) Crisp definition/answer, 2) Essential points, 3) Balanced reaction or formula. Strictly under 150 words.';
       } else if (mode == '5m') {

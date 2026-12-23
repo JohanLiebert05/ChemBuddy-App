@@ -246,19 +246,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final analytics = ref.watch(studyAnalyticsSummaryProvider);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 110),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
         Row(
           children: [
             Expanded(
               child: Text(
                 'Profile',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.7,
-                  color: colors.onSurface,
-                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
             ),
 
@@ -280,7 +277,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
         // 1. STUDENT ACADEMIC PROFILE HERO CARD
         GlowCard(
-          padding: const EdgeInsets.all(20),
           child: Column(
             children: [
               Row(
@@ -302,12 +298,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           p.fullName.isEmpty
                               ? 'MSc Chemistry Scholar'
                               : p.fullName,
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.3,
-                            color: colors.onSurface,
-                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 3),
                         Text(

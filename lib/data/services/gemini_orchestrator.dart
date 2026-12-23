@@ -32,6 +32,21 @@ class GeminiOrchestrator {
   final Map<String, OrchestratorResponse> _cache = {};
   void clearCache() => _cache.clear();
 
+  /// Mode-tuned output token budgets so Quick / Simple / 2M replies arrive 2–3× faster.
+  static int maxTokensForMode(String? mode) => switch (mode) {
+    'quick' || 'simple' || '2m' || 'normal' => 900,
+    '5m' || 'mechanisms' => 2048,
+    '10m' || 'mscConcept' || 'fromMyPdf' => 4096,
+    _ => 1200,
+  };
+
+  static bool isFastMode(String? mode) =>
+      mode == null ||
+      mode == 'quick' ||
+      mode == 'simple' ||
+      mode == '2m' ||
+      mode == 'normal';
+
   Future<OrchestratorResponse> ask({
     required String prompt,
     String category = 'general',
@@ -46,6 +61,17 @@ class GeminiOrchestrator {
       throw ArgumentError('Prompt cannot be empty.');
     }
     final started = DateTime.now();
+    final fast = isFastMode(mode) && (documentContext == null || documentContext.isEmpty);
+    final trimmedHistory = history == null
+        ? const <Map<String, dynamic>>[]
+        : (fast && history.length > 2
+                ? history.sublist(history.length - 2)
+                : history.length > 4
+                    ? history.sublist(history.length - 4)
+                    : history)
+            .map((e) => {'role': e.role, 'content': e.content})
+            .toList();
+
     final request = <String, dynamic>{
       'prompt': question,
       'category': category,
@@ -53,12 +79,9 @@ class GeminiOrchestrator {
       'temperature': temperature,
       'document_context': documentContext,
       'mode': mode,
-      'max_output_tokens': 8192,
-      'history':
-          history
-              ?.map((e) => {'role': e.role, 'content': e.content})
-              .toList() ??
-          [],
+      'fast_mode': fast,
+      'max_output_tokens': maxTokensForMode(mode),
+      'history': trimmedHistory,
     };
     final userId = _remote.userId;
     if (userId == null) {
@@ -71,11 +94,22 @@ class GeminiOrchestrator {
         latency: DateTime.now().difference(started),
       );
     }
-    final key = sha256
-        .convert(utf8.encode(jsonEncode([userId, request])))
+    final normalizedKey = sha256
+        .convert(
+          utf8.encode(
+            jsonEncode([
+              userId,
+              question.toLowerCase(),
+              mode ?? 'quick',
+              category,
+              documentContext != null ? documentContext.length : 0,
+              trimmedHistory.length,
+            ]),
+          ),
+        )
         .toString();
-    if (_cache.containsKey(key)) {
-      final hit = _cache[key]!;
+    if (_cache.containsKey(normalizedKey)) {
+      final hit = _cache[normalizedKey]!;
       return OrchestratorResponse(
         text: hit.text,
         model: hit.model,
@@ -89,8 +123,8 @@ class GeminiOrchestrator {
       final result = await _remote.invokeFunction(
         'ask-gemini-orchestrator',
         request,
-        timeout: const Duration(seconds: 45),
-        maxRetries: 2,
+        timeout: Duration(seconds: fast ? 22 : 38),
+        maxRetries: 1,
       );
       if (result is! Map ||
           result['text'] is! String ||
@@ -106,10 +140,10 @@ class GeminiOrchestrator {
         latency: DateTime.now().difference(started),
       );
       if (userId == _remote.userId) {
-        if (_cache.length >= 50) {
+        if (_cache.length >= 80) {
           _cache.remove(_cache.keys.first);
         }
-        _cache[key] = response;
+        _cache[normalizedKey] = response;
       }
       return response;
     } catch (_) {

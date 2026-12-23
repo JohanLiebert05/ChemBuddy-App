@@ -129,14 +129,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final timeGreeting = _timeGreeting(hour, weekday);
 
     return AnimatedDashboardList(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
       children: [
         // 1. Editorial Header
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const ChemBuddyLogo(size: 42),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,22 +146,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     '$timeGreeting · ${state.profile.university.isEmpty ? "MSc Chemistry" : state.profile.university} Sem ${state.profile.semester}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: colors.onSurfaceVariant,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.1,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     name.isEmpty ? 'Prajwal' : name,
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.65,
-                      color: colors.onSurface,
-                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.headlineMedium,
                   ),
                 ],
               ),
@@ -235,7 +229,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
 
         // 2. Quick Actions Capsule Row (Zero shrinkWrap GridView overhead)
         Row(
@@ -316,7 +310,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
 
         // 3. Organic Study Mode & Curious Entrypoints
         const OrganicStudyEntrypoints(),
@@ -325,7 +319,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
         // 4. Continue Studying
         GlowCard(
-          padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -340,7 +333,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: Icon(
                       Icons.auto_stories_rounded,
                       color: colors.onSecondaryContainer,
-                      size: 21,
+                      size: 20,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -354,38 +347,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               : 'MSc Chemistry Study Hub',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15.5,
-                            letterSpacing: -0.25,
-                            color: colors.onSurface,
-                          ),
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 2),
                         Text(
                           recentPdf != null
                               ? 'Quizzes, flashcards & grounded notes ready'
                               : 'Upload lecture PDFs to build quizzes & decks',
-                          style: TextStyle(
-                            color: colors.onSurfaceVariant,
-                            fontSize: 12.5,
-                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 child: SpringPress(
                   child: FilledButton.tonalIcon(
                     style: FilledButton.styleFrom(
+                      minimumSize: const Size(48, 48),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                     onPressed: () {
                       if (recentPdf != null) {
@@ -411,10 +398,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           : 'Open Study Hub',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                      ),
+                      style: Theme.of(context).textTheme.labelLarge,
                     ),
                   ),
                 ),

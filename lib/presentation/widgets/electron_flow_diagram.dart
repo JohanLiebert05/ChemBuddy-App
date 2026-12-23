@@ -12,11 +12,13 @@ class ElectronFlowDiagram extends StatefulWidget {
     required this.svg,
     required this.label,
     this.showFlow = true,
+    this.speedMultiplier = 1.0,
   });
 
   final String svg;
   final String label;
   final bool showFlow;
+  final double speedMultiplier;
 
   static Color arrowColor(int index) => const [
     Color(0xFF005C9E),
@@ -47,12 +49,18 @@ class _ElectronFlowDiagramState extends State<ElectronFlowDiagram>
   void didUpdateWidget(ElectronFlowDiagram oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.svg != oldWidget.svg) _diagram = _Diagram.parse(widget.svg);
+    if (widget.speedMultiplier != oldWidget.speedMultiplier) {
+      final ms = (1200 / widget.speedMultiplier.clamp(0.5, 2.0)).round();
+      _trace.duration = Duration(milliseconds: ms);
+    }
     if (widget.svg != oldWidget.svg || widget.showFlow != oldWidget.showFlow) {
       _play();
     }
   }
 
   void _play() {
+    final ms = (1200 / widget.speedMultiplier.clamp(0.5, 2.0)).round();
+    _trace.duration = Duration(milliseconds: ms);
     if (!widget.showFlow ||
         _diagram.arrows.isEmpty ||
         MediaQuery.disableAnimationsOf(context)) {
@@ -183,19 +191,36 @@ class _FlowPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = (1.65 / scale).clamp(2.6, 5.0);
+      ..strokeWidth = (2.1 / scale).clamp(3.0, 5.6);
     for (final (index, arrow) in diagram.arrows.indexed) {
+      final color = ElectronFlowDiagram.arrowColor(index);
+      // Highlight the electron-rich source origin with a subtle halo dot
+      final origin = arrow.metric.getTangentForOffset(0);
+      if (origin != null) {
+        final dotR = (4.0 / scale).clamp(4.5, 8.5);
+        canvas.drawCircle(
+          origin.position,
+          dotR * 1.9,
+          Paint()..color = color.withValues(alpha: 0.18),
+        );
+        canvas.drawCircle(
+          origin.position,
+          dotR,
+          Paint()..color = color,
+        );
+      }
+
       final distance = arrow.metric.length * progress;
       if (distance < 1) continue;
-      pen.color = ElectronFlowDiagram.arrowColor(index);
+      pen.color = color;
       canvas.drawPath(arrow.metric.extractPath(0, distance), pen);
 
       final tip = arrow.metric.getTangentForOffset(distance)!;
       final axis = tip.vector;
       final normal = Offset(-axis.dy, axis.dx);
-      final length = (8 / scale).clamp(10.0, 20.0);
+      final length = (9.5 / scale).clamp(11.0, 22.0);
       final rear = tip.position - axis * length;
-      final barb = normal * (length * .44);
+      final barb = normal * (length * .46);
       final head = Path()
         ..moveTo((rear + barb).dx, (rear + barb).dy)
         ..lineTo(tip.position.dx, tip.position.dy);

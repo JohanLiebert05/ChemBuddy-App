@@ -13,10 +13,10 @@ class GlowCard extends StatefulWidget {
   const GlowCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(16),
     this.onTap,
     this.borderColor,
-    this.borderRadius = 22.0,
+    this.borderRadius = 20.0,
     this.backgroundColor,
   });
 
@@ -95,7 +95,7 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 52,
+      height: 48,
       child: SpringPress(
         child: FilledButton(
           onPressed: loading || onPressed == null
@@ -117,8 +117,8 @@ class PrimaryButton extends StatelessWidget {
           ),
           child: loading
               ? SizedBox(
-                  width: 22,
-                  height: 22,
+                  width: 20,
+                  height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.2,
                     color: Theme.of(context).colorScheme.onPrimary,
@@ -135,10 +135,11 @@ class PrimaryButton extends StatelessWidget {
                     Flexible(
                       child: Text(
                         label,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14.5,
                           letterSpacing: 0.1,
                         ),
                       ),
@@ -166,28 +167,39 @@ class SectionTitle extends StatelessWidget {
 
     final titleWidget = Text(
       cleanText,
-      style: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.3,
-        color: colors.onSurface,
-      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: (Theme.of(context).textTheme.titleLarge ?? const TextStyle())
+          .copyWith(
+            fontSize: 19,
+            fontWeight: FontWeight.w600,
+            height: 1.28,
+            letterSpacing: -0.25,
+            color: colors.onSurface,
+          ),
     );
 
     if (icon == null && action == null) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: 10, top: 22),
+        padding: const EdgeInsets.only(bottom: 12, top: 20),
         child: titleWidget,
       );
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10, top: 22),
+      padding: const EdgeInsets.only(bottom: 12, top: 20),
       child: Row(
-        mainAxisSize: action != null ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (action != null) Expanded(child: titleWidget) else titleWidget,
-          ?action,
+          if (icon != null) ...[
+            Icon(icon, size: 19, color: colors.primary),
+            const SizedBox(width: 8),
+          ],
+          Expanded(child: titleWidget),
+          if (action != null) ...[
+            const SizedBox(width: 8),
+            action!,
+          ],
         ],
       ),
     );

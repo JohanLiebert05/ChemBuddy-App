@@ -97,19 +97,16 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                       children: [
                         Text(
                           '${preset.title} Timetable',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           '${preset.department} • ${preset.effectiveDate}',
-                          style: TextStyle(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                            fontSize: 11,
-                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall,
                         ),
                       ],
                     ),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:uuid/uuid.dart';
@@ -76,17 +77,78 @@ class NotificationService {
           defaultTargetPlatform == TargetPlatform.iOS ||
           defaultTargetPlatform == TargetPlatform.macOS);
 
+  /// Standardized, non-overlapping daily notification timings (local device time).
+  static const int dailyBriefingHour = 8;
+  static const int dailyBriefingMinute = 0;
+  static const int missingSubjectsBanterHour = 10;
+  static const int missingSubjectsBanterMinute = 15;
+  static const int eveningStudyBanterHour = 20;
+  static const int eveningStudyBanterMinute = 0;
+
+  static const Map<String, String> scheduledTimingsOverview = {
+    'Morning Timetable Briefing': '08:00 AM daily',
+    'Sem 1 / Sem 3 Subject Nudge': '10:15 AM (only if subjects not chosen)',
+    'Class & Attendance Alerts': '15 min before class + at class start',
+    'Flashcard Reviews': 'Exact spaced-repetition due time',
+    'Evening Study Banter': '08:00 PM daily (14-day rotating quips)',
+    'Exam & Assignment Deadlines': '24 hrs before & 1 hr before',
+  };
+
+  /// Safely schedules a zoned notification, automatically falling back from
+  /// exact to inexact alarms if Android 12+ exact-alarm permission is not granted.
+  Future<void> _scheduleSafe({
+    required int id,
+    required String? title,
+    required String? body,
+    required tz.TZDateTime scheduledDate,
+    required NotificationDetails details,
+    String? payload,
+    DateTimeComponents? matchDateTimeComponents,
+  }) async {
+    try {
+      await _plugin.zonedSchedule(
+        id,
+        title,
+        body,
+        scheduledDate,
+        details,
+        payload: payload,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: matchDateTimeComponents,
+      );
+    } catch (_) {
+      try {
+        await _plugin.zonedSchedule(
+          id,
+          title,
+          body,
+          scheduledDate,
+          details,
+          payload: payload,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          matchDateTimeComponents: matchDateTimeComponents,
+        );
+      } catch (e) {
+        debugPrint('[NotificationService] Failed to schedule id=$id: $e');
+      }
+    }
+  }
+
   Future<void> init() async {
     if (!_supported) {
       return;
     }
     try {
       tzdata.initializeTimeZones();
-      tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
+      final localTzName = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(localTzName));
     } catch (_) {
-      tzdata.initializeTimeZones();
-      // Fallback: Force IST timezone for Indian students
       try {
+        tzdata.initializeTimeZones();
         tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
       } catch (_) {}
     }
@@ -631,23 +693,20 @@ class NotificationService {
         now.year,
         now.month,
         now.day + dayOffset,
-        19,
-        30,
+        eveningStudyBanterHour,
+        eveningStudyBanterMinute,
       );
       if (fire.isBefore(now)) continue;
       final quip = pickStudyBanter(now.day + dayOffset);
-      await _plugin.zonedSchedule(
-        76000 + dayOffset,
-        quip.title,
-        quip.body,
-        fire,
-        const NotificationDetails(
+      await _scheduleSafe(
+        id: 76000 + dayOffset,
+        title: quip.title,
+        body: quip.body,
+        scheduledDate: fire,
+        details: const NotificationDetails(
           android: flashcardChannel,
           iOS: DarwinNotificationDetails(),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
       );
       scheduled++;
     }
@@ -663,23 +722,20 @@ class NotificationService {
         now.year,
         now.month,
         now.day + dayOffset,
-        10,
-        15,
+        missingSubjectsBanterHour,
+        missingSubjectsBanterMinute,
       );
       if (fire.isBefore(now)) continue;
       final banter = buildMissingSubjectsBanter(semester, variant: dayOffset);
-      await _plugin.zonedSchedule(
-        77000 + dayOffset,
-        banter.title,
-        banter.body,
-        fire,
-        const NotificationDetails(
+      await _scheduleSafe(
+        id: 77000 + dayOffset,
+        title: banter.title,
+        body: banter.body,
+        scheduledDate: fire,
+        details: const NotificationDetails(
           android: classChannel,
           iOS: DarwinNotificationDetails(),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
       );
       scheduled++;
     }
@@ -747,18 +803,16 @@ class NotificationService {
       ];
       final title = titles[setName.hashCode.abs() % titles.length];
 
-      await _plugin.zonedSchedule(
-        setId.hashCode,
-        title,
-        '${setCards.length} card(s) due! Memory decays exponentially without review—don\'t let your chemistry evaporate!',
-        fire,
-        const NotificationDetails(
+      await _scheduleSafe(
+        id: setId.hashCode,
+        title: title,
+        body:
+            '${setCards.length} card(s) due! Memory decays exponentially without review—don\'t let your chemistry evaporate!',
+        scheduledDate: fire,
+        details: const NotificationDetails(
           android: flashcardChannel,
           iOS: DarwinNotificationDetails(),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
       );
       count++;
     }
@@ -1123,7 +1177,7 @@ class NotificationService {
         : null;
 
     for (int weekday = 1; weekday <= 7; weekday++) {
-      final next = _nextWeekday(weekday, 8, 30);
+      final next = _nextWeekday(weekday, dailyBriefingHour, dailyBriefingMinute);
       final dayEntries =
           entries.where((e) => e.weekdayNumber == weekday).toList()
             ..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
@@ -1136,18 +1190,15 @@ class NotificationService {
         overallPctStr: pctStr,
       );
 
-      await _plugin.zonedSchedule(
-        71000 + weekday,
-        briefing.title,
-        briefing.body,
-        next,
-        const NotificationDetails(
+      await _scheduleSafe(
+        id: 71000 + weekday,
+        title: briefing.title,
+        body: briefing.body,
+        scheduledDate: next,
+        details: const NotificationDetails(
           android: dailyChannel,
           iOS: DarwinNotificationDetails(),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
       );
     }
@@ -1186,19 +1237,16 @@ class NotificationService {
         'category': fact.category,
       });
 
-      await _plugin.zonedSchedule(
-        65000 + dayOffset,
-        title,
-        body,
-        candidate,
-        const NotificationDetails(
+      await _scheduleSafe(
+        id: 65000 + dayOffset,
+        title: title,
+        body: body,
+        scheduledDate: candidate,
+        details: const NotificationDetails(
           android: psychologyFactChannel,
           iOS: DarwinNotificationDetails(),
         ),
         payload: payload,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
       );
       scheduled++;
     }

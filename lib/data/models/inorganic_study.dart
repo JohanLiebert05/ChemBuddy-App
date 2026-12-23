@@ -2,7 +2,10 @@ import 'organic_study.dart' show StudyLength, decodeChoices, studyText;
 
 export 'organic_study.dart' show StudyLength, decodeChoices, studyText;
 
-/// Offline, versioned inorganic chemistry teaching content (60 levels, basics → MSc).
+/// Total offline Inorganic Chemistry levels (16 chapters × 5 levels = 80).
+const int kInorganicLessonCount = 80;
+
+/// Offline, versioned inorganic chemistry teaching content (80 levels, basics → MSc).
 class InorganicQuestion {
   const InorganicQuestion(
     this.prompt,
@@ -95,7 +98,7 @@ class InorganicSession {
     if (value is! Map ||
         value['lesson'] is! int ||
         value['lesson'] < 1 ||
-        value['lesson'] > 60 ||
+        value['lesson'] > kInorganicLessonCount ||
         ![5, 10, 15, 20].contains(value['minutes'])) {
       return null;
     }
@@ -158,10 +161,10 @@ class InorganicProgress {
       scores.values.fold(0, (sum, correct) => sum + 40 + correct * 10);
 
   String get masteryTier {
-    if (completed >= 60) return 'MSc Master';
-    if (completed >= 45) return 'MSc Candidate';
-    if (completed >= 30) return 'Coordination Specialist';
-    if (completed >= 15) return 'BSc Intermediate';
+    if (completed >= kInorganicLessonCount) return 'MSc Master';
+    if (completed >= 60) return 'MSc Candidate';
+    if (completed >= 40) return 'Coordination Specialist';
+    if (completed >= 20) return 'BSc Intermediate';
     if (completed >= 5) return 'Core Builder';
     return 'Foundation';
   }
@@ -180,10 +183,10 @@ class InorganicProgress {
   bool unlocked(int number) => number == 1 || scores.containsKey(number - 1);
 
   int get nextLevel {
-    for (var i = 1; i <= 60; i++) {
+    for (var i = 1; i <= kInorganicLessonCount; i++) {
       if (!scores.containsKey(i)) return i;
     }
-    return 60;
+    return kInorganicLessonCount;
   }
 
   static String dayKey(DateTime date) =>
@@ -229,7 +232,7 @@ class InorganicProgress {
         final n = int.tryParse('${entry.key}');
         if (n != null &&
             n >= 1 &&
-            n <= 60 &&
+            n <= kInorganicLessonCount &&
             entry.value is int &&
             entry.value >= 2 &&
             entry.value <= 3) {
@@ -249,7 +252,7 @@ class InorganicProgress {
     if (value['mistakes'] is Map) {
       for (final e in (value['mistakes'] as Map).entries) {
         final n = int.tryParse('${e.key}');
-        if (n != null && n >= 1 && n <= 60 && e.value is List) {
+        if (n != null && n >= 1 && n <= kInorganicLessonCount && e.value is List) {
           result.mistakes['$n'] = (e.value as List)
               .whereType<int>()
               .where((q) => q >= 0 && q < 3)
@@ -260,8 +263,13 @@ class InorganicProgress {
     }
     if (value['journal'] is Map) {
       for (final e in (value['journal'] as Map).entries) {
-        if (e.key is! String ||
-            !RegExp(r'^inorganic_([1-9]|[1-5][0-9]|60)$').hasMatch(e.key) ||
+        final match = e.key is String
+            ? RegExp(r'^inorganic_(\d{1,2})$').firstMatch(e.key as String)
+            : null;
+        final lessonNum = match != null ? int.tryParse(match.group(1)!) : null;
+        if (lessonNum == null ||
+            lessonNum < 1 ||
+            lessonNum > kInorganicLessonCount ||
             e.value is! Map) {
           continue;
         }

@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/glow_card.dart';
+import '../../core/widgets/molecule_3d/molecule_3d_viewer.dart';
 import '../../data/models/inorganic_study.dart';
+import '../../data/services/expanded_reaction_3d_models.dart';
 import '../../data/services/inorganic_progress_repository.dart';
 import '../widgets/inorganic_study_diagram.dart';
 import '../widgets/organic_study_background.dart';
@@ -135,7 +137,7 @@ class _InorganicLessonScreenState extends State<InorganicLessonScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          title: Text('Level ${l.number} of 60'),
+          title: Text('Level ${l.number} of $kInorganicLessonCount'),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: 14),
@@ -202,6 +204,12 @@ class _InorganicLessonScreenState extends State<InorganicLessonScreen> {
 
                 if (_phase == 0) ...[
                   InorganicStudyDiagram(kind: l.diagram),
+                  if (ExpandedReaction3DModels.inorganicModelForDiagram(l.diagram) != null) ...[
+                    const SizedBox(height: 10),
+                    _Inorganic3DExploreBar(
+                      diagramKind: l.diagram,
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   _LessonCard(
                     title: 'Core Idea',
@@ -571,6 +579,94 @@ class _LessonCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _Inorganic3DExploreBar extends StatelessWidget {
+  const _Inorganic3DExploreBar({required this.diagramKind});
+
+  final String diagramKind;
+
+  @override
+  Widget build(BuildContext context) {
+    final model = ExpandedReaction3DModels.inorganicModelForDiagram(diagramKind);
+    if (model == null) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer.withValues(alpha: 0.32),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: colors.primary.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.view_in_ar_rounded, size: 20, color: colors.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Interactive 3D: ${model.name}',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  '${model.formula} · Rotate, zoom, Ball-and-Stick & Space-Filling',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.tonalIcon(
+            key: const ValueKey('inorganic-explore-3d-btn'),
+            onPressed: () {
+              AppHaptics.selection();
+              showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                builder: (ctx) => SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${model.name} (${model.formula})',
+                          style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Molecule3DViewer(
+                          molecule: model,
+                          height: 360,
+                          autoRotateInitial: true,
+                          showLabelsInitial: true,
+                          subtitle: model.description,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.threed_rotation_rounded, size: 17),
+            label: const Text('3D'),
+          ),
+        ],
       ),
     );
   }

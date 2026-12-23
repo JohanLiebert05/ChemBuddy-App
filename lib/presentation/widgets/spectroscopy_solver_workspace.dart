@@ -9,6 +9,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/chemistry_markdown_view.dart';
 import '../../data/services/spectral_peak_input.dart';
 import '../../data/services/spectroscopy_evidence_guide.dart';
+import '../../data/services/spectroscopy_isomer_engine.dart';
 import '../../data/services/spectroscopy_reference_service.dart';
 import '../../data/services/spectroscopy_service.dart';
 import '../../data/services/spectroscopy_teaching_service.dart';
@@ -40,6 +41,7 @@ class _SpectroscopySolverWorkspaceState
   );
   final _mass = TextEditingController(text: '120, 105, 77');
   SpectroscopyAnalysisResult? _result;
+  IsomerAnalysisReport? _isomerReport;
   Map<SpectrumTechnique, List<SpectrumSignal>> _observed = {};
   SpectroscopyCompoundEntry? _selectedReference;
   SpectrumTechnique _technique = SpectrumTechnique.proton;
@@ -90,6 +92,7 @@ class _SpectroscopySolverWorkspaceState
 
   void _editing(String _) => setState(() {
     _result = null;
+    _isomerReport = null;
     _observed = {};
     _structureShown = false;
     _highlightedPosition = null;
@@ -220,6 +223,7 @@ class _SpectroscopySolverWorkspaceState
       _structureShown = false;
       if (errors.isNotEmpty) {
         _observed = {};
+        _isomerReport = null;
         _result = SpectroscopyAnalysisResult(
           isValid: false,
           errorMessage: errors.join('\n'),
@@ -240,6 +244,13 @@ class _SpectroscopySolverWorkspaceState
         nmr13CPeaks: fields[1].values,
         carbonSignals: carbonSignals,
         irPeaks: fields[2].values,
+        msPeaks: fields[3].values,
+      );
+      _isomerReport = SpectroscopyIsomerEngine.analyze(
+        rawFormula: _formula.text,
+        irPeaks: fields[2].values,
+        protonPeaks: fields[0].values,
+        carbonPeaks: fields[1].values,
         msPeaks: fields[3].values,
       );
       _observed = {
@@ -452,6 +463,10 @@ class _SpectroscopySolverWorkspaceState
                     )
                   else ...[
                     _summary(result),
+                    if (!_explore && _isomerReport != null) ...[
+                      const SizedBox(height: 18),
+                      _isomerResultsCard(_isomerReport!),
+                    ],
                     if (!_explore) ...[
                       const SizedBox(height: 18),
                       AppCard(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1508,6 +1523,307 @@ class _SpectroscopySolverWorkspaceState
               ],
             ],
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _isomerResultsCard(IsomerAnalysisReport report) {
+    final colors = Theme.of(context).colorScheme;
+    return AppCard(
+      key: const ValueKey('isomer-results-card'),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.account_tree_outlined, color: colors.primary, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Isomer Explorer & Zero-Hallucination Check',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'Deterministic',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: colors.onPrimaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${report.nitrogenRuleSummary}${report.isotopePatternNote != null ? '\n${report.isotopePatternNote}' : ''}',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+
+          // Hard Spectral Contradictions (Zero-Hallucination Guardrail)
+          if (report.contradictions.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.errorContainer.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: colors.error.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.gpp_bad_outlined, color: colors.error, size: 18),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Spectral Contradiction Detected (${report.contradictions.length})',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: colors.error,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  for (final c in report.contradictions)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '• ${c.title}: ${c.detail}',
+                        style: TextStyle(
+                          fontSize: 12.2,
+                          height: 1.4,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 14),
+          if (report.rankedIsomers.isNotEmpty) ...[
+            Text(
+              'Constitutional & Stereochemical Isomers of ${report.normalizedFormula} (${report.rankedIsomers.length})',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 10),
+            for (final ranked in report.rankedIsomers)
+              _isomerTile(ranked),
+          ] else ...[
+            Text(
+              'Verified Functional Families for ${report.normalizedFormula} (DBE ${report.dbe.toStringAsFixed(1)})',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final fam in report.allowedFunctionalFamilies)
+                  Chip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(fam),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'This formula is outside the curated isomer atlas — ChemBuddy will not invent unverified structures. Add IR, ¹H, ¹³C, or MS peaks to narrow these allowed families.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _isomerTile(RankedIsomerResult ranked) {
+    final colors = Theme.of(context).colorScheme;
+    final entry = ranked.entry;
+    final (badgeText, badgeBg, badgeFg) = switch (ranked.status) {
+      IsomerMatchStatus.bestMatch => (
+          'Best Match · ${ranked.scorePercent}%',
+          const Color(0xFF10B981).withValues(alpha: 0.18),
+          const Color(0xFF10B981),
+        ),
+      IsomerMatchStatus.supported => (
+          'Supported · ${ranked.scorePercent}%',
+          colors.primaryContainer,
+          colors.onPrimaryContainer,
+        ),
+      IsomerMatchStatus.possible => (
+          'Possible · ${ranked.scorePercent}%',
+          colors.secondaryContainer.withValues(alpha: 0.7),
+          colors.onSecondaryContainer,
+        ),
+      IsomerMatchStatus.ruledOut => (
+          'Ruled Out',
+          colors.errorContainer.withValues(alpha: 0.55),
+          colors.error,
+        ),
+    };
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: ranked.status == IsomerMatchStatus.bestMatch
+              ? const Color(0xFF10B981).withValues(alpha: 0.55)
+              : colors.outlineVariant.withValues(alpha: 0.45),
+          width: ranked.status == IsomerMatchStatus.bestMatch ? 1.4 : 0.8,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.name,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      '${entry.iupac} · ${entry.functionalClass} (${entry.isomerType} isomer)',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  badgeText,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: badgeFg,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (entry.stereochemistryNote != null) ...[
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: colors.tertiaryContainer.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'Stereochemistry: ${entry.stereochemistryNote}',
+                style: TextStyle(
+                  fontSize: 11.2,
+                  fontWeight: FontWeight.w600,
+                  color: colors.onTertiaryContainer,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            '${entry.protonSignals} ¹H signals · ${entry.carbonCount} unique ¹³C · IR: ${entry.keyIr.map((e) => e.toInt()).join(", ")} cm⁻¹ · MS: m/z ${entry.keyMsFragments.join(", ")}',
+            style: TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 11.2,
+              color: colors.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            entry.diagnosticNote,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              height: 1.4,
+            ),
+          ),
+          if (ranked.matchedEvidence.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            for (final ev in ranked.matchedEvidence.take(2))
+              Text(
+                '✓ $ev',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: Color(0xFF10B981),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+          ],
+          if (ranked.eliminatingEvidence.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            for (final elim in ranked.eliminatingEvidence.take(2))
+              Text(
+                '✗ $elim',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: colors.error,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+          ],
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => ChemSketcherScreen(
+                    initialSmiles: entry.smiles,
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.draw_outlined, size: 15),
+              label: const Text('Draw isomer'),
+            ),
+          ),
         ],
       ),
     );

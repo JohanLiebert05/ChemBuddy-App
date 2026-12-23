@@ -152,7 +152,7 @@ class StudyHubShellState extends State<StudyHubShell>
               widget.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.titleLarge,
             ),
             actions: widget.actions,
           ),

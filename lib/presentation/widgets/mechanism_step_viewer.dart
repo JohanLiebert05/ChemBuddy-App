@@ -37,7 +37,9 @@ class _MechanismStepViewerState extends State<MechanismStepViewer> {
   int _step = 0;
   int _replay = 0;
   bool _showFlow = true;
+  double _speed = 1.0;
   Timer? _timer;
+  static const _speeds = [0.5, 1.0, 1.5, 2.0];
 
   @override
   void initState() {
@@ -109,6 +111,88 @@ class _MechanismStepViewerState extends State<MechanismStepViewer> {
     });
   }
 
+  void _resetAll() {
+    AppHaptics.selection();
+    _timer?.cancel();
+    _transform.value = Matrix4.identity();
+    setState(() {
+      _timer = null;
+      _step = 0;
+      _replay++;
+    });
+  }
+
+  void _cycleSpeed() {
+    AppHaptics.selection();
+    final idx = _speeds.indexOf(_speed);
+    final next = _speeds[(idx + 1) % _speeds.length];
+    final wasPlaying = _timer != null;
+    _timer?.cancel();
+    setState(() {
+      _speed = next;
+      _timer = null;
+    });
+    if (wasPlaying) _play();
+  }
+
+  void _openFullscreen(String svg, String title) {
+    AppHaptics.selection();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog.fullscreen(
+        backgroundColor: Theme.of(ctx).colorScheme.surface,
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${widget.mechanism.name} — $title',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(ctx).textTheme.titleMedium,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close fullscreen',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: ColoredBox(
+                      color: Colors.white,
+                      child: InteractiveViewer(
+                        minScale: 0.75,
+                        maxScale: 8,
+                        boundaryMargin: const EdgeInsets.all(48),
+                        child: ElectronFlowDiagram(
+                          svg: svg,
+                          label: title,
+                          showFlow: _showFlow,
+                          speedMultiplier: _speed,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _play() {
     if (_timer != null) {
       _select(_step);
@@ -116,10 +200,11 @@ class _MechanismStepViewerState extends State<MechanismStepViewer> {
     }
     AppHaptics.confirm();
     _transform.value = Matrix4.identity();
+    final stepMs = (4800 / _speed).round().clamp(1800, 9600);
     setState(() {
       if (_step == _steps.length - 1) _step = 0;
       _replay++;
-      _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      _timer = Timer.periodic(Duration(milliseconds: stepMs), (_) {
         if (_step == _steps.length - 1) {
           _timer?.cancel();
           setState(() => _timer = null);
@@ -167,49 +252,107 @@ class _MechanismStepViewerState extends State<MechanismStepViewer> {
             ),
           const SizedBox(height: 14),
           if (hasDiagram)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: AspectRatio(
-                aspectRatio: 820 / 360,
-                child: ColoredBox(
-                  color: Colors.white,
-                  child: InteractiveViewer(
-                    transformationController: _transform,
-                    minScale: 1,
-                    maxScale: 8,
-                    child: FutureBuilder<List<String?>>(
-                      future: _diagrams,
-                      builder: (context, snapshot) {
-                        if (!snapshot.hasData) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        }
-                        final svg = snapshot.data![_step];
-                        if (svg == null) {
-                          return const Center(
-                            child: Text(
-                              'Diagram unavailable',
-                              style: TextStyle(color: Colors.black87),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final canvasHeight = constraints.maxWidth < 520 ? 276.0 : 340.0;
+                final canvasWidth = constraints.maxWidth < 520
+                    ? 600.0
+                    : constraints.maxWidth;
+                return FutureBuilder<List<String?>>(
+                  future: _diagrams,
+                  builder: (context, snapshot) {
+                    final svg = snapshot.hasData ? snapshot.data![_step] : null;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            height: canvasHeight,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              border: Border.all(
+                                color: theme.colorScheme.outlineVariant
+                                    .withValues(alpha: 0.45),
+                              ),
+                              borderRadius: BorderRadius.circular(20),
                             ),
-                          );
-                        }
-                        return AnimatedSwitcher(
-                          duration: duration,
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          child: ElectronFlowDiagram(
-                            key: ValueKey((_step, _replay)),
-                            svg: svg,
-                            label: current.title,
-                            showFlow: _showFlow,
+                            child: Stack(
+                              children: [
+                                if (!snapshot.hasData)
+                                  const Center(
+                                    child: CircularProgressIndicator(),
+                                  )
+                                else if (svg == null)
+                                  const Center(
+                                    child: Text(
+                                      'Diagram unavailable',
+                                      style: TextStyle(color: Colors.black87),
+                                    ),
+                                  )
+                                else
+                                  InteractiveViewer(
+                                    transformationController: _transform,
+                                    minScale: 0.85,
+                                    maxScale: 6.0,
+                                    boundaryMargin: const EdgeInsets.all(24),
+                                    child: SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      child: SizedBox(
+                                        width: canvasWidth,
+                                        height: canvasHeight,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(8),
+                                          child: AnimatedSwitcher(
+                                            duration: duration,
+                                            switchInCurve: Curves.easeOutCubic,
+                                            switchOutCurve: Curves.easeInCubic,
+                                            child: ElectronFlowDiagram(
+                                              key: ValueKey((_step, _replay)),
+                                              svg: svg,
+                                              label: current.title,
+                                              showFlow: _showFlow,
+                                              speedMultiplier: _speed,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                if (svg != null)
+                                  Positioned(
+                                    top: 8,
+                                    right: 8,
+                                    child: Material(
+                                      color: Colors.black.withValues(alpha: 0.62),
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: IconButton(
+                                        visualDensity: VisualDensity.compact,
+                                        tooltip: 'Expand fullscreen diagram',
+                                        icon: const Icon(
+                                          Icons.open_in_full_rounded,
+                                          size: 17,
+                                          color: Colors.white,
+                                        ),
+                                        onPressed: () =>
+                                            _openFullscreen(svg, current.title),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Pinch to zoom · Drag horizontally to pan · Tap expand for fullscreen textbook view',
+                          style: theme.textTheme.labelSmall,
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
             ),
           const SizedBox(height: 12),
           Text(
@@ -257,8 +400,29 @@ class _MechanismStepViewerState extends State<MechanismStepViewer> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: Text(
-                                '${flow.source} → ${flow.destination}',
+                              child: RichText(
+                                text: TextSpan(
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: flow.type == 'fishhook'
+                                          ? '[1e⁻ Radical] '
+                                          : '[2e⁻ Pair] ',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        color: ElectronFlowDiagram.arrowColor(
+                                          index,
+                                        ),
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text:
+                                          '${flow.source} → ${flow.destination}',
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],
@@ -318,6 +482,17 @@ class _MechanismStepViewerState extends State<MechanismStepViewer> {
                   onPressed: () => setState(() => _replay++),
                   icon: const Icon(Icons.replay),
                 ),
+              IconButton(
+                tooltip: 'Reset to step 1',
+                onPressed: _resetAll,
+                icon: const Icon(Icons.restart_alt_rounded),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.speed_rounded, size: 16),
+                label: Text('${_speed}x'),
+                tooltip: 'Change playback speed',
+                onPressed: _cycleSpeed,
+              ),
               IconButton(
                 tooltip: 'Reset zoom',
                 onPressed: () => _transform.value = Matrix4.identity(),

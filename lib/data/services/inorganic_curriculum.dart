@@ -2,6 +2,7 @@ import '../models/inorganic_study.dart';
 
 part 'inorganic_curriculum_part1.dart';
 part 'inorganic_curriculum_part2.dart';
+part 'inorganic_curriculum_part3.dart';
 
 const inorganicChapters = <String>[
   'Atomic Structure & Periodicity',
@@ -16,6 +17,10 @@ const inorganicChapters = <String>[
   'Organometallics & Catalysis',
   'Clusters, Main-Group & Bioinorganic',
   'Inorganic Spectroscopy & MSc Reasoning',
+  'Main-Group Chemistry & Periodic Trends',
+  'Transition & Inner Transition Elements',
+  'Solid State & Crystal Chemistry',
+  'Analytical, Metallurgical & MO Chemistry',
 ];
 
 const inorganicReading = <(String, String)>[
@@ -80,9 +85,9 @@ InorganicLesson _il(
   ],
 );
 
-/// Full 60-level Basics-to-MSc Inorganic Chemistry curriculum (offline).
+/// Full 80-level Basics-to-MSc Inorganic Chemistry curriculum (offline).
 final List<InorganicLesson> inorganicLessons = List<InorganicLesson>.unmodifiable(
-  [..._inorganicPart1, ..._inorganicPart2].indexed.map((e) {
+  [..._inorganicPart1, ..._inorganicPart2, ..._inorganicPart3].indexed.map((e) {
     final s = e.$2;
     return InorganicLesson(
       number: e.$1 + 1,

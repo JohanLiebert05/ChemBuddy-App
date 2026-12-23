@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/reaction_models.dart';
 import 'chemdraw_library.dart';
+import 'expanded_organic_reactions.dart';
 import 'postgraduate_reaction_data.dart';
 import 'reaction_diagram_svg_catalog.dart';
 
@@ -42,10 +43,21 @@ class ReactionMechanismService {
     return svg;
   }
 
-  static final List<ReactionMechanism> curatedMechanisms = [
+  static final List<ReactionMechanism> curatedMechanisms = _deduplicate([
     ..._baseMechanisms.map(ChemDrawLibrary.attach),
     ...PostgraduateReactionData.mechanisms,
-  ];
+    ...ExpandedOrganicReactions.all,
+  ]);
+
+  static List<ReactionMechanism> _deduplicate(List<ReactionMechanism> raw) {
+    final seen = <String>{};
+    final out = <ReactionMechanism>[];
+    for (final rxn in raw) {
+      final key = rxn.id.toLowerCase();
+      if (seen.add(key)) out.add(rxn);
+    }
+    return List.unmodifiable(out);
+  }
 
   static final List<ReactionMechanism> _baseMechanisms = [
     // 1. SN1 SUBSTITUTION

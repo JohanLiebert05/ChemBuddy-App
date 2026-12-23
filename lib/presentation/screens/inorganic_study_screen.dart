@@ -82,8 +82,8 @@ class _InorganicStudyScreenState extends State<InorganicStudyScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              '60 structured offline levels across 12 chapters take you step by step from quantum numbers, VSEPR, and periodicity all the way to Tanabe–Sugano diagrams, Marcus theory, Wade’s cluster rules, EPR, and ⁵⁷Fe Mössbauer reasoning.',
+            Text(
+              '${inorganicLessons.length} structured offline levels across ${inorganicChapters.length} chapters take you step by step from quantum numbers, VSEPR, main-group trends, and solid-state lattices all the way to Tanabe–Sugano diagrams, Ellingham metallurgy, Wade’s cluster rules, EPR, and ⁵⁷Fe Mössbauer reasoning.',
             ),
             const SizedBox(height: 10),
             const Text(
@@ -129,13 +129,13 @@ class _InorganicStudyScreenState extends State<InorganicStudyScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 960),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
               children: [
                 // Hero Progress Card
                 LiquidGlassContainer(
                   enableBlur: false,
-                  borderRadius: 28,
-                  padding: const EdgeInsets.all(22),
+                  borderRadius: 24,
+                  padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -153,38 +153,33 @@ class _InorganicStudyScreenState extends State<InorganicStudyScreen> {
                             child: Text(
                               'MSc Track · ${_progress.masteryTier}',
                               style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
                                 color: colors.onPrimaryContainer,
                               ),
                             ),
                           ),
                           Text(
                             '${_progress.xp} XP',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: colors.onSurfaceVariant,
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       Text(
                         'Basics of Inorganic Chemistry',
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                        ),
+                        style: Theme.of(context).textTheme.headlineMedium,
                       ),
                       const SizedBox(height: 6),
                       Text(
                         'Short adaptive lessons from quantum numbers to MSc coordination, organometallics & spectroscopy.',
-                        style: TextStyle(fontSize: 13.5, color: colors.onSurfaceVariant, height: 1.4),
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
                       LinearProgressIndicator(
-                        value: _progress.completed == 0 ? 0.025 : _progress.completed / 60,
+                        value: _progress.completed == 0 ? 0.025 : _progress.completed / inorganicLessons.length,
                         minHeight: 6,
                         borderRadius: BorderRadius.circular(6),
                       ),
@@ -194,7 +189,7 @@ class _InorganicStudyScreenState extends State<InorganicStudyScreen> {
                         runSpacing: 6,
                         children: [
                           Text(
-                            '${_progress.completed}/60 levels',
+                            '${_progress.completed}/${inorganicLessons.length} levels',
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           Row(
