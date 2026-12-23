@@ -1,7 +1,7 @@
 name: chem_buddy
 description: Chem Buddy by Prajwal A Kambar — attendance, tests, and notes for MSc Chemistry students.
 publish_to: 'none'
-version: 3.9.11+45
+version: 3.9.12+46
 
 
 environment:

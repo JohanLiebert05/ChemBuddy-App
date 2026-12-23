@@ -103,9 +103,24 @@ class _NotificationSettingsScreenState
                 ),
                 Switch(
                   value: prefs.enabled,
-                  onChanged: (v) {
+                  onChanged: (v) async {
                     AppHaptics.selection();
-                    _save(ref, prefs.copyWith(enabled: v));
+                    if (v &&
+                        !await NotificationService.instance
+                            .requestPermission()) {
+                      await _save(ref, prefs.copyWith(enabled: false));
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Allow ChemBuddy notifications in system settings to enable reminders.',
+                            ),
+                          ),
+                        );
+                      }
+                      return;
+                    }
+                    await _save(ref, prefs.copyWith(enabled: v));
                   },
                 ),
               ],
@@ -137,7 +152,10 @@ class _NotificationSettingsScreenState
                           NotificationService.buildMissingSubjectsBanter(
                             sem,
                           ).title,
-                          style: Theme.of(context).textTheme.titleSmall,
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: colors.onSurface,
+                          ),
                         ),
                       ),
                     ],
@@ -396,52 +414,42 @@ class _NotificationSettingsScreenState
             runSpacing: 8,
             children: [
               FilledButton.icon(
-                onPressed: () async {
-                  await NotificationService.instance
+                onPressed: () => _sendTestNotification(
+                  context,
+                  () => NotificationService.instance
                       .sendTestStudyBanterNotification(
                         semester: sem,
                         missingSubjects: needsManualSubjects,
-                      );
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Witty study banter notification sent!'),
-                    ),
-                  );
-                },
+                      ),
+                  successMessage: 'Witty study banter notification sent!',
+                ),
                 icon: const Icon(Icons.auto_awesome_rounded, size: 17),
                 label: const Text('Send Study Banter'),
               ),
               FilledButton.tonalIcon(
-                onPressed: () async {
+                onPressed: () {
                   final repo = ref.read(chemRepositoryProvider);
                   final firstSub = repo.subjects().firstOrNull;
-                  await NotificationService.instance.sendTestNotification(
-                    stats: repo.overallStats(),
-                    testSubjectId: firstSub?.id,
-                    testSubjectName: firstSub?.name,
-                  );
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Attendance test notification sent!'),
+                  _sendTestNotification(
+                    context,
+                    () => NotificationService.instance.sendTestNotification(
+                      stats: repo.overallStats(),
+                      testSubjectId: firstSub?.id,
+                      testSubjectName: firstSub?.name,
                     ),
+                    successMessage: 'Attendance test notification sent!',
                   );
                 },
                 icon: const Icon(Icons.notifications_active_outlined, size: 17),
                 label: const Text('Test Attendance'),
               ),
               OutlinedButton.icon(
-                onPressed: () async {
-                  await NotificationService.instance
-                      .sendTestPsychologyFactNotification();
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Psychology fact notification sent!'),
-                    ),
-                  );
-                },
+                onPressed: () => _sendTestNotification(
+                  context,
+                  () => NotificationService.instance
+                      .sendTestPsychologyFactNotification(),
+                  successMessage: 'Psychology fact notification sent!',
+                ),
                 icon: const Icon(Icons.psychology_outlined, size: 17),
                 label: const Text('Test Psych Fact'),
               ),
@@ -450,6 +458,24 @@ class _NotificationSettingsScreenState
         ],
       ),
     );
+  }
+
+  Future<void> _sendTestNotification(
+    BuildContext context,
+    Future<void> Function() send, {
+    required String successMessage,
+  }) async {
+    try {
+      await send();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(successMessage)));
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Notification could not be sent: $error')),
+      );
+    }
   }
 
   Future<void> _save(WidgetRef ref, NotificationPrefs next) async {

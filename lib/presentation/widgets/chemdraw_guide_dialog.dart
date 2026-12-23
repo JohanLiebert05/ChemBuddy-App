@@ -530,8 +530,8 @@ class _ChemDrawGuideDialogState extends State<ChemDrawGuideDialog> {
                 ),
                 _StepRow(
                   num: '4',
-                  title: 'Calculate & Predict',
-                  text: 'Tap RDKit to inspect MW (180.16 g/mol) or Predict to run AI reactions.',
+                  title: 'Review Molecular Properties',
+                  text: 'Tap Properties to inspect estimated molecular weight (180.16 g/mol) and other local descriptors.',
                   isLast: true,
                 ),
               ],

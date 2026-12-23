@@ -7,25 +7,19 @@ import 'package:uuid/uuid.dart';
 import '../../core/utils/chemistry_text_formatter.dart';
 import '../models/exam_intelligence_models.dart';
 import 'exam_intelligence_repository.dart';
-import 'gemini_orchestrator.dart';
 import 'pdf_document_inspector.dart';
 
 /// Core Exam Intelligence pipeline:
 /// 1) Multi-stage PDF/text extraction with page-level traceability
 /// 2) Deterministic historical frequency, repetition & marks analysis
 /// 3) Evidence-based probable question prediction
-/// 4) Distinct university-style predicted paper + answer-key generation
-///    (reusing ChemBuddy's existing backend Gemini key pool via [GeminiOrchestrator],
-///     and strictly enforcing the 2-papers-per-day testing-phase quota)
+/// 4) Source-only practice papers with page-level question citations
+///    (and the 2-papers-per-day testing-phase quota)
 class ExamIntelligenceEngine {
-  ExamIntelligenceEngine({
-    ExamIntelligenceRepository? repository,
-    GeminiOrchestrator? orchestrator,
-  }) : _repo = repository ?? ExamIntelligenceRepository(),
-       _orchestrator = orchestrator ?? GeminiOrchestrator.instance;
+  ExamIntelligenceEngine({ExamIntelligenceRepository? repository})
+    : _repo = repository ?? ExamIntelligenceRepository();
 
   final ExamIntelligenceRepository _repo;
-  final GeminiOrchestrator _orchestrator;
   final _uuid = const Uuid();
 
   static const _chemistryTaxonomy = <String, (String chapter, List<String> kw)>{
@@ -78,7 +72,14 @@ class ExamIntelligenceEngine {
     ),
     'Elimination Reactions (E1/E2/E1cb)': (
       'Reaction Mechanisms',
-      ['elimination', 'e1cb', 'zaitsev', 'hofmann', 'saytzeff', 'anti-periplanar'],
+      [
+        'elimination',
+        'e1cb',
+        'zaitsev',
+        'hofmann',
+        'saytzeff',
+        'anti-periplanar',
+      ],
     ),
     'Carbonyl & Enolate Chemistry': (
       'Carbonyl & Named Reactions',
@@ -371,7 +372,7 @@ class ExamIntelligenceEngine {
           if (body.length < 18) return;
 
           emit(DocProcessingStage.extractingMarks);
-          final marks = _extractMarks(body, currentSection);
+          final marks = _extractMarks(body);
           final cleanBody = _stripTrailingMarksTag(body);
 
           emit(DocProcessingStage.identifyingTopics);
@@ -397,7 +398,9 @@ class ExamIntelligenceEngine {
               equations: equations,
               pageNumber: pageNum,
               needsReview: marks == 0,
-              reviewNote: marks == 0 ? 'Marks could not be inferred clearly.' : '',
+              reviewNote: marks == 0
+                  ? 'Marks could not be inferred clearly.'
+                  : '',
             ),
           );
         }
@@ -434,42 +437,6 @@ class ExamIntelligenceEngine {
           }
         }
         flushQuestion();
-      }
-
-      // Fallback if PDF used non-numbered question sentences
-      if (extracted.isEmpty && pageTexts.isNotEmpty) {
-        for (final pageNum in sortedPages) {
-          final sentences = (pageTexts[pageNum] ?? '')
-              .split(RegExp(r'(?<=[\?\.\n])\s+'))
-              .map((s) => s.trim())
-              .where((s) => s.length >= 28)
-              .take(8)
-              .toList();
-          for (var i = 0; i < sentences.length; i++) {
-            final s = sentences[i];
-            final marks = _extractMarks(s, 'Section A');
-            final (chapter, topic, concepts) = _classifyChemistryTopic(s);
-            extracted.add(
-              ExtractedExamQuestion(
-                id: _uuid.v4(),
-                projectId: document.projectId,
-                docId: document.id,
-                docFilename: document.filename,
-                examYear: inferredYear,
-                questionNumber: 'Q${i + 1}',
-                section: 'Section A',
-                text: ChemistryTextFormatter.format(_stripTrailingMarksTag(s)),
-                marks: marks,
-                type: _classifyQuestionType(s, marks),
-                chapter: chapter,
-                topic: topic,
-                concepts: concepts,
-                equations: _extractEquations(s),
-                pageNumber: pageNum,
-              ),
-            );
-          }
-        }
       }
 
       emit(DocProcessingStage.verifying);
@@ -548,7 +515,9 @@ class ExamIntelligenceEngine {
       String trend = 'Consistent';
       if (topicYears.length >= 3 || list.length >= 4) {
         trend = 'Consistently High-Yield';
-      } else if (latestYear != null && recent != null && recent < latestYear - 1) {
+      } else if (latestYear != null &&
+          recent != null &&
+          recent < latestYear - 1) {
         trend = 'Not Recently Tested';
       } else if (latestYear != null && recent == latestYear) {
         trend = 'Active / Recent';
@@ -606,41 +575,38 @@ class ExamIntelligenceEngine {
       }
     }
 
-    final repeatedClusters = clusters
-        .where((c) => c.length >= 2)
-        .map((c) {
-          final yrs = <int>{
-            for (final q in c)
-              if (q.examYear != null) q.examYear!,
-          }.toList()..sort();
-          return RepeatedQuestionCluster(
-            canonicalConcept: c.first.topic,
-            representativeQuestion: c.first.text,
-            occurrences: c.length,
-            yearsAppeared: yrs,
-            totalMarks: c.fold<int>(0, (s, q) => s + q.marks),
-            questionTypes: c.map((q) => q.type).toSet().toList(),
-            sourceRefs: c
-                .map(
-                  (q) => QuestionSourceRef(
-                    docId: q.docId,
-                    docFilename: q.docFilename,
-                    pageNumber: q.pageNumber,
-                    examYear: q.examYear,
-                    questionNumber: q.questionNumber,
-                  ),
-                )
-                .toList(),
-          );
-        })
-        .toList()
-      ..sort((a, b) => b.occurrences.compareTo(a.occurrences));
+    final repeatedClusters = clusters.where((c) => c.length >= 2).map((c) {
+      final yrs = <int>{
+        for (final q in c)
+          if (q.examYear != null) q.examYear!,
+      }.toList()..sort();
+      return RepeatedQuestionCluster(
+        canonicalConcept: c.first.topic,
+        representativeQuestion: c.first.text,
+        occurrences: c.length,
+        yearsAppeared: yrs,
+        totalMarks: c.fold<int>(0, (s, q) => s + q.marks),
+        questionTypes: c.map((q) => q.type).toSet().toList(),
+        sourceRefs: c
+            .map(
+              (q) => QuestionSourceRef(
+                docId: q.docId,
+                docFilename: q.docFilename,
+                pageNumber: q.pageNumber,
+                examYear: q.examYear,
+                questionNumber: q.questionNumber,
+              ),
+            )
+            .toList(),
+      );
+    }).toList()..sort((a, b) => b.occurrences.compareTo(a.occurrences));
 
     // 3. Identify official syllabus topics not yet represented in uploaded PYQs
     final syllabusTopics = _extractSyllabusTopics(documents, syllabusText);
     final coveredLower = topicStats.map((t) => t.topic.toLowerCase()).toSet();
-    final allQuestionTextLower =
-        validQuestions.map((q) => q.text.toLowerCase()).join(' ');
+    final allQuestionTextLower = validQuestions
+        .map((q) => q.text.toLowerCase())
+        .join(' ');
     final uncovered = syllabusTopics.where((st) {
       final low = st.toLowerCase();
       if (coveredLower.any((c) => c.contains(low) || low.contains(c))) {
@@ -678,7 +644,14 @@ class ExamIntelligenceEngine {
     // 1. Promote repeated concept clusters first (Strongest Historical Evidence)
     for (final cluster in analysis.repeatedClusters) {
       final norm = cluster.representativeQuestion.toLowerCase().trim();
-      if (!seenNormalized.add(norm)) continue;
+      if (seenNormalized.contains(norm)) continue;
+      final sourceQuestion = _findSourceQuestion(
+        cluster.sourceRefs,
+        questions,
+        preferredText: cluster.representativeQuestion,
+      );
+      if (sourceQuestion == null) continue;
+      seenNormalized.add(norm);
       final yearRatio = cluster.yearsAppeared.length / totalPapers;
       final priority = (cluster.occurrences >= 3 || yearRatio >= 0.5)
           ? HistoricalPriority.veryHigh
@@ -686,18 +659,13 @@ class ExamIntelligenceEngine {
       final evidence = cluster.occurrences >= 3
           ? EvidenceLevel.strong
           : EvidenceLevel.moderate;
-      final avgMarks = (cluster.totalMarks / cluster.occurrences).round().clamp(
-        2,
-        15,
-      );
-
       results.add(
         ProbableQuestion(
           id: _uuid.v4(),
           question: cluster.representativeQuestion,
           chapter: _chapterForTopic(cluster.canonicalConcept),
           topic: cluster.canonicalConcept,
-          suggestedMarks: avgMarks,
+          suggestedMarks: sourceQuestion.marks,
           type: cluster.questionTypes.first,
           priority: priority,
           evidenceLevel: evidence,
@@ -715,10 +683,13 @@ class ExamIntelligenceEngine {
 
     // 2. High-weight topic questions not already in repeated clusters
     for (final stat in analysis.topicStats) {
-      final matching = questions
-          .where((q) => !q.needsReview && q.topic == stat.topic)
-          .toList()
-        ..sort((a, b) => b.marks.compareTo(a.marks));
+      final matching =
+          questions
+              .where(
+                (q) => !q.needsReview && q.marks > 0 && q.topic == stat.topic,
+              )
+              .toList()
+            ..sort((a, b) => b.marks.compareTo(a.marks));
       for (final q in matching.take(2)) {
         final norm = q.text.toLowerCase().trim();
         if (!seenNormalized.add(norm)) continue;
@@ -737,7 +708,7 @@ class ExamIntelligenceEngine {
             question: q.text,
             chapter: q.chapter,
             topic: q.topic,
-            suggestedMarks: q.marks.clamp(2, 15),
+            suggestedMarks: q.marks,
             type: q.type,
             priority: priority,
             evidenceLevel: evidence,
@@ -760,43 +731,15 @@ class ExamIntelligenceEngine {
       }
     }
 
-    // 3. Uncovered official syllabus topics (explicitly labeled as Syllabus-Generated)
-    for (final topic in analysis.uncoveredSyllabusTopics.take(6)) {
-      final qText =
-          'Discuss the fundamental principles, governing equations/mechanisms, and analytical applications of $topic.';
-      if (!seenNormalized.add(qText.toLowerCase())) continue;
-      results.add(
-        ProbableQuestion(
-          id: _uuid.v4(),
-          question: qText,
-          chapter: 'Official Syllabus',
-          topic: topic,
-          suggestedMarks: 5,
-          type: ExamQuestionType.shortAnswer,
-          priority: HistoricalPriority.moderate,
-          evidenceLevel: EvidenceLevel.limited,
-          origin: QuestionOrigin.syllabusGenerated,
-          reason:
-              'Included in your official syllabus but not yet represented in the uploaded previous-year papers — high value for complete syllabus preparation.',
-          relatedHistoricalQuestions: const [],
-          yearsAppeared: const [],
-          sourceRefs: const [],
-        ),
-      );
-    }
-
     return results;
   }
 
-  /// Generates distinct predicted practice question papers with linked answer keys.
+  /// Assembles source-only practice papers with traceable marks and citations.
   ///
   /// Strictly enforces the testing-phase limit of 2 question papers per day!
   Future<List<GeneratedExamPaper>> generatePapers({
     required ExamIntelligenceProject project,
     required List<PaperStrategy> strategies,
-    bool includeNumericals = true,
-    bool includeApplications = true,
-    bool useCloudAiEnhancement = true,
     DateTime? nowOverride,
   }) async {
     if (strategies.isEmpty) {
@@ -825,17 +768,6 @@ class ExamIntelligenceEngine {
             questions: project.extractedQuestions,
           );
 
-    // Gather supporting text from uploaded answer keys & study notes
-    final referenceNotes = project.documents
-        .where(
-          (d) =>
-              d.category == ExamDocCategory.answerKey ||
-              d.category == ExamDocCategory.studyMaterial,
-        )
-        .expand((d) => d.extractedPageTexts.values)
-        .join('\n')
-        .trim();
-
     final generated = <GeneratedExamPaper>[];
     final usedAcrossBatch = <String>{};
     final existingCount = project.generatedPapers.length;
@@ -850,22 +782,9 @@ class ExamIntelligenceEngine {
         paperIndex: paperNum,
         probable: probable,
         extracted: project.extractedQuestions,
-        referenceNotes: referenceNotes,
         usedAcrossBatch: usedAcrossBatch,
-        includeNumericals: includeNumericals,
-        includeApplications: includeApplications,
       );
-
-      // Optional cloud AI enrichment via existing GeminiOrchestrator key pool
-      var finalPaper = built;
-      if (useCloudAiEnhancement) {
-        finalPaper = await _tryEnrichWithExistingGeminiPool(
-          paper: built,
-          project: project,
-          referenceNotes: referenceNotes,
-        );
-      }
-      generated.add(finalPaper);
+      generated.add(built);
     }
 
     await _repo.recordGeneratedPapers(generated.length, nowOverride);
@@ -878,26 +797,55 @@ class ExamIntelligenceEngine {
     required int paperIndex,
     required List<ProbableQuestion> probable,
     required List<ExtractedExamQuestion> extracted,
-    required String referenceNotes,
     required Set<String> usedAcrossBatch,
-    required bool includeNumericals,
-    required bool includeApplications,
   }) {
     final targetMarks = project.totalMarks.clamp(20, 200);
-    // Build a clean 3-section university marks blueprint summing EXACTLY to targetMarks
-    final secCUnit = targetMarks >= 60 ? 10 : 5;
-    final secBUnit = 5;
-    final secAUnit = 2;
+    final targetQuestionCount = (targetMarks / 5).ceil().clamp(1, 40);
 
-    final secCCount = (targetMarks >= 60 ? 3 : 2);
-    final remAfterC = targetMarks - (secCCount * secCUnit);
-    final secBCount = (remAfterC * 0.65 / secBUnit).floor().clamp(1, 10);
-    final remAfterB = remAfterC - (secBCount * secBUnit);
-    final secACount = (remAfterB / secAUnit).floor().clamp(1, 15);
-    final leftover = remAfterB - (secACount * secAUnit);
-
-    // Build strategy-ordered candidate pool
-    final pool = List<ProbableQuestion>.from(probable);
+    // Keep every prompt traceable to an extracted question with explicit marks.
+    final pool = List<ProbableQuestion>.from(
+      probable.where((question) => question.sourceRefs.isNotEmpty),
+    );
+    for (final question in extracted) {
+      if (question.needsReview || question.marks <= 0) continue;
+      if (pool.any(
+        (candidate) =>
+            candidate.question.trim().toLowerCase() ==
+            question.text.trim().toLowerCase(),
+      )) {
+        continue;
+      }
+      pool.add(
+        ProbableQuestion(
+          id: question.id,
+          question: question.text,
+          chapter: question.chapter,
+          topic: question.topic,
+          suggestedMarks: question.marks,
+          type: question.type,
+          priority: HistoricalPriority.lower,
+          evidenceLevel: EvidenceLevel.limited,
+          origin: QuestionOrigin.exactHistorical,
+          reason: 'Extracted directly from an uploaded previous-year paper.',
+          relatedHistoricalQuestions: [question.text],
+          yearsAppeared: [if (question.examYear != null) question.examYear!],
+          sourceRefs: [
+            QuestionSourceRef(
+              docId: question.docId,
+              docFilename: question.docFilename,
+              pageNumber: question.pageNumber,
+              examYear: question.examYear,
+              questionNumber: question.questionNumber,
+            ),
+          ],
+        ),
+      );
+    }
+    if (pool.isEmpty) {
+      throw StateError(
+        'No source-backed questions with explicit marks were found. Upload a readable previous-year paper with numbered questions and visible marks.',
+      );
+    }
     switch (strategy) {
       case PaperStrategy.highPriorityPredicted:
         pool.sort((a, b) => a.priority.index.compareTo(b.priority.index));
@@ -924,9 +872,7 @@ class ExamIntelligenceEngine {
         break;
       case PaperStrategy.completeSyllabus:
         pool.sort((a, b) {
-          final aSyl = a.origin == QuestionOrigin.syllabusGenerated ? 0 : 1;
-          final bSyl = b.origin == QuestionOrigin.syllabusGenerated ? 0 : 1;
-          return aSyl.compareTo(bSyl);
+          return a.yearsAppeared.length.compareTo(b.yearsAppeared.length);
         });
         break;
       case PaperStrategy.advancedChallenging:
@@ -941,143 +887,93 @@ class ExamIntelligenceEngine {
     final usedInPaper = <String>{};
     var qCounter = 1;
 
-    GeneratedExamQuestion pickQuestion({
-      required String section,
-      required int marks,
-      required ExamQuestionType preferredType,
-      required bool allowInternalChoice,
-    }) {
+    GeneratedExamQuestion? pickQuestion() {
       ProbableQuestion? chosen;
+      final currentMarks = questions.fold<int>(
+        0,
+        (sum, question) => sum + question.marks,
+      );
       // Prefer unused across batch first for genuine cross-paper variety
       for (final p in pool) {
         final key = p.question.toLowerCase();
-        if (!usedInPaper.contains(key) && !usedAcrossBatch.contains(key)) {
+        final source = _findSourceQuestion(
+          p.sourceRefs,
+          extracted,
+          preferredText: p.question,
+        );
+        if (!usedInPaper.contains(key) &&
+            !usedAcrossBatch.contains(key) &&
+            source != null &&
+            currentMarks + source.marks <= targetMarks) {
           chosen = p;
           break;
         }
       }
-      // Next allow unused within this paper with an adapted wording variant
+      // Reuse a source question across papers, but never duplicate it within one.
       if (chosen == null) {
         for (final p in pool) {
           final key = p.question.toLowerCase();
-          if (!usedInPaper.contains(key)) {
+          final source = _findSourceQuestion(
+            p.sourceRefs,
+            extracted,
+            preferredText: p.question,
+          );
+          if (!usedInPaper.contains(key) &&
+              source != null &&
+              currentMarks + source.marks <= targetMarks) {
             chosen = p;
             break;
           }
         }
       }
-
-      final String qText;
-      final String topic;
-      final ExamQuestionType qType;
-      final QuestionOrigin origin;
-
-      if (chosen != null) {
-        final rawKey = chosen.question.toLowerCase();
-        final alreadyUsedElsewhere = usedAcrossBatch.contains(rawKey);
-        usedInPaper.add(rawKey);
-        usedAcrossBatch.add(rawKey);
-        topic = chosen.topic;
-        qType = chosen.type;
-        origin = alreadyUsedElsewhere
-            ? QuestionOrigin.adaptedHistorical
-            : chosen.origin;
-        qText = alreadyUsedElsewhere
-            ? _rephraseVariant(chosen.question, strategy, paperIndex)
-            : chosen.question;
-      } else {
-        // Curated syllabus/subject fallback so marks blueprint ALWAYS completes cleanly
-        final topicList = _chemistryTaxonomy.keys.toList();
-        topic = topicList[(paperIndex * 5 + qCounter) % topicList.length];
-        qType = preferredType;
-        origin = QuestionOrigin.syllabusGenerated;
-        qText = _synthesizeSyllabusQuestion(
-          subject: project.subject,
-          topic: topic,
-          marks: marks,
-          strategy: strategy,
-          includeNumericals: includeNumericals,
-          includeApplications: includeApplications,
-          index: qCounter,
-        );
-      }
-
-      String? internalChoice;
-      if (allowInternalChoice) {
-        internalChoice =
-            'Explain the mechanism, governing principle, and stereochemical or thermodynamic control of an alternate system in $topic.';
-      }
-
-      final suggestedAns = _buildStructuredAnswerKey(
-        question: qText,
-        topic: topic,
-        marks: marks,
-        referenceNotes: referenceNotes,
+      if (chosen == null) return null;
+      final sourceQuestion = _findSourceQuestion(
+        chosen.sourceRefs,
+        extracted,
+        preferredText: chosen.question,
       );
-      final rubric = _buildSuggestedMarkingScheme(marks: marks, type: qType);
+      if (sourceQuestion == null) return null;
+
+      final rawKey = chosen.question.toLowerCase();
+      usedInPaper.add(rawKey);
+      usedAcrossBatch.add(rawKey);
 
       final item = GeneratedExamQuestion(
         number: 'Q$qCounter',
-        section: section,
-        question: ChemistryTextFormatter.format(qText),
-        marks: marks,
-        type: qType,
-        topic: topic,
-        origin: origin,
-        internalChoice: internalChoice,
-        suggestedAnswer: ChemistryTextFormatter.format(suggestedAns),
-        markingScheme: rubric,
+        section: sourceQuestion.section,
+        question: sourceQuestion.text,
+        marks: sourceQuestion.marks,
+        type: sourceQuestion.type,
+        topic: sourceQuestion.topic,
+        origin: chosen.origin,
+        suggestedAnswer: '',
+        markingScheme: const [],
+        equations: sourceQuestion.equations,
+        sourceRefs: chosen.sourceRefs,
       );
       qCounter++;
       return item;
     }
 
-    // Section A: Very Short / Short Answer
-    for (var i = 0; i < secACount; i++) {
-      final extra = (i == secACount - 1) ? leftover : 0;
-      questions.add(
-        pickQuestion(
-          section: 'Section A — Short Answer Questions',
-          marks: secAUnit + extra,
-          preferredType: ExamQuestionType.veryShort,
-          allowInternalChoice: false,
-        ),
+    for (var i = 0; i < targetQuestionCount; i++) {
+      final question = pickQuestion();
+      if (question == null) break;
+      questions.add(question);
+    }
+    if (questions.isEmpty) {
+      throw StateError(
+        'No verified source question fits the requested paper marks. Check the extracted marks or adjust the project total.',
       );
     }
 
-    // Section B: Medium Analytical / Short Essay
-    for (var i = 0; i < secBCount; i++) {
-      questions.add(
-        pickQuestion(
-          section: 'Section B — Analytical & Short Essay Questions',
-          marks: secBUnit,
-          preferredType: includeNumericals && i.isOdd
-              ? ExamQuestionType.numerical
-              : ExamQuestionType.shortAnswer,
-          allowInternalChoice: false,
-        ),
-      );
-    }
-
-    // Section C: Long Answer / Mechanisms / Derivations with internal choice
-    for (var i = 0; i < secCCount; i++) {
-      questions.add(
-        pickQuestion(
-          section: 'Section C — Long Answer & Mechanism Questions',
-          marks: secCUnit,
-          preferredType: ExamQuestionType.longAnswer,
-          allowInternalChoice: true,
-        ),
-      );
-    }
-
+    final actualMarks = questions.fold<int>(
+      0,
+      (sum, question) => sum + question.marks,
+    );
     final assumptions = <String>[
-      if (project.documents
-          .where((d) => d.category == ExamDocCategory.previousYearPaper)
-          .isEmpty)
-        'No previous-year PDFs were processed; generated using standard ${project.degree} ${project.subject} structure.',
-      'Section distribution inferred to sum strictly to $targetMarks marks across ${questions.length} questions.',
-      'Suggested marking schemes are AI/rubric-assisted practice guides, not official university schemes.',
+      'Questions, wording, marks, and section labels are copied from uploaded sources; no filler questions or choices were synthesized.',
+      'This paper contains $actualMarks source-backed marks against the requested $targetMarks-mark target.',
+      'No verified answer-key excerpts were matched, so automatic scoring is disabled and answers require manual review.',
     ];
 
     return GeneratedExamPaper(
@@ -1090,97 +986,19 @@ class ExamIntelligenceEngine {
           ? '${project.degree} · ${project.semester}'
           : project.university,
       subject: project.subject,
-      totalMarks: targetMarks,
+      totalMarks: actualMarks,
       durationMinutes: project.durationMinutes,
       instructions: [
-        'All sections are compulsory. Answer to the point with balanced chemical equations and curved-arrow mechanisms wherever applicable.',
-        'Figures to the right indicate full marks. Total Marks: $targetMarks | Duration: ${project.durationMinutes} minutes.',
-        'Internal choices (OR) are provided in Section C. State assumptions and SI units clearly in numerical problems.',
-        'Evidence-based predicted practice paper generated by ChemBuddy Exam Intelligence (not an official examination paper).',
+        'Question wording, section labels, and marks are taken from the cited uploaded papers.',
+        'This source-only practice paper contains $actualMarks marks. The requested target was $targetMarks marks; no questions were invented to fill any gap.',
+        'No source-verified answer key is available in this paper. Review responses manually against official course materials.',
+        'Historical frequency is evidence of past appearances only and does not guarantee future exam questions.',
       ],
       questions: questions,
       generatedAt: DateTime.now(),
-      modelUsed: 'deterministic-hybrid',
+      modelUsed: 'source-only',
       inferredAssumptions: assumptions,
     );
-  }
-
-  /// Uses ChemBuddy's existing backend Gemini API key pool (`ask-gemini-orchestrator`)
-  /// to enrich model answers when the user is signed in, falling back cleanly if offline/guest.
-  Future<GeneratedExamPaper> _tryEnrichWithExistingGeminiPool({
-    required GeneratedExamPaper paper,
-    required ExamIntelligenceProject project,
-    required String referenceNotes,
-  }) async {
-    try {
-      final questionDigest = paper.questions
-          .take(6)
-          .map((q) => '${q.number} (${q.marks}M): ${q.question}')
-          .join('\n');
-      final prompt = '''
-Provide concise, scientifically accurate university-level chemistry model answers for these predicted exam questions (${project.subject}, ${project.degree}).
-Return strict JSON: {"answers": {"Q1": "concise model answer with equations...", ...}}.
-Do not invent unsupported claims.
-
-Questions:
-$questionDigest
-''';
-      final res = await _orchestrator.ask(
-        prompt: prompt,
-        category: 'exam_intelligence',
-        temperature: 0.2,
-        documentContext: referenceNotes.length > 4000
-            ? referenceNotes.substring(0, 4000)
-            : referenceNotes,
-      );
-      if (res.model == 'unavailable' || res.text.startsWith('Error:')) {
-        return paper;
-      }
-
-      final start = res.text.indexOf('{');
-      final end = res.text.lastIndexOf('}');
-      if (start < 0 || end <= start) return paper;
-      final decoded = jsonDecode(res.text.substring(start, end + 1));
-      if (decoded is! Map || decoded['answers'] is! Map) return paper;
-      final ansMap = Map<String, dynamic>.from(decoded['answers'] as Map);
-
-      final enriched = paper.questions.map((q) {
-        final aiAns = ansMap[q.number]?.toString().trim() ?? '';
-        if (aiAns.length < 20) return q;
-        return GeneratedExamQuestion(
-          number: q.number,
-          section: q.section,
-          question: q.question,
-          marks: q.marks,
-          type: q.type,
-          topic: q.topic,
-          origin: q.origin,
-          internalChoice: q.internalChoice,
-          suggestedAnswer: ChemistryTextFormatter.format(aiAns),
-          markingScheme: q.markingScheme,
-          equations: q.equations,
-        );
-      }).toList();
-
-      return GeneratedExamPaper(
-        id: paper.id,
-        projectId: paper.projectId,
-        paperIndex: paper.paperIndex,
-        strategy: paper.strategy,
-        title: paper.title,
-        university: paper.university,
-        subject: paper.subject,
-        totalMarks: paper.totalMarks,
-        durationMinutes: paper.durationMinutes,
-        instructions: paper.instructions,
-        questions: enriched,
-        generatedAt: paper.generatedAt,
-        modelUsed: res.model,
-        inferredAssumptions: paper.inferredAssumptions,
-      );
-    } catch (_) {
-      return paper;
-    }
   }
 
   /// Evaluates a student's interactive exam attempt against each question's rubric.
@@ -1195,10 +1013,15 @@ $questionDigest
     final topicEarned = <String, double>{};
     final topicMax = <String, double>{};
     var totalEarned = 0.0;
+    final unscoredQuestions = <String>[];
 
     for (final q in paper.questions) {
+      if (q.suggestedAnswer.trim().isEmpty || q.answerSourceRefs.isEmpty) {
+        unscoredQuestions.add(q.number);
+        continue;
+      }
       final studentText = (answers[q.number] ?? '').trim();
-      final keyTokens = _contentTokens('${q.suggestedAnswer} ${q.topic}');
+      final keyTokens = _contentTokens(q.suggestedAnswer);
       final studentTokens = _contentTokens(studentText);
 
       double earned = 0.0;
@@ -1235,10 +1058,17 @@ $questionDigest
       }
     }
 
-    final recommended = weakTopics.isEmpty
-        ? ['Great performance! Revise timed mock writing and reaction conditions.']
+    final recommended = scores.isEmpty
+        ? [
+            'No source-verified answer key is available; manual grading is required.',
+          ]
+        : weakTopics.isEmpty
+        ? ['Review your work against your course rubric and official materials.']
         : weakTopics
-              .map((t) => 'Revise $t mechanisms, key formulas & past PYQ variations.')
+              .map(
+                (t) =>
+                    'Revise $t mechanisms, key formulas & past PYQ variations.',
+              )
               .toList();
 
     return ExamAttemptRecord(
@@ -1252,7 +1082,11 @@ $questionDigest
       answers: Map<String, String>.from(answers),
       questionScores: scores,
       totalEstimatedMarks: totalEarned,
-      maxMarks: paper.computedTotalMarks,
+      maxMarks: topicMax.values.fold<int>(
+        0,
+        (sum, marks) => sum + marks.toInt(),
+      ),
+      unscoredQuestions: unscoredQuestions,
       weakTopics: weakTopics,
       recommendedRevision: recommended,
     );
@@ -1260,12 +1094,40 @@ $questionDigest
 
   // --- Helpers ---
 
+  ExtractedExamQuestion? _findSourceQuestion(
+    List<QuestionSourceRef> sourceRefs,
+    List<ExtractedExamQuestion> extracted, {
+    String? preferredText,
+  }) {
+    for (final sourceRef in sourceRefs) {
+      for (final question in extracted) {
+        if (!question.needsReview &&
+            question.marks > 0 &&
+            question.docId == sourceRef.docId &&
+            question.questionNumber == sourceRef.questionNumber) {
+          return question;
+        }
+      }
+    }
+    if (preferredText != null) {
+      for (final question in extracted) {
+        if (!question.needsReview &&
+            question.marks > 0 &&
+            question.text.trim().toLowerCase() ==
+                preferredText.trim().toLowerCase()) {
+          return question;
+        }
+      }
+    }
+    return null;
+  }
+
   int? _inferYear(String input) {
     final m = RegExp(r'\b(20[1-2]\d)\b').firstMatch(input);
     return m != null ? int.tryParse(m.group(1)!) : null;
   }
 
-  int _extractMarks(String text, String section) {
+  int _extractMarks(String text) {
     final patterns = [
       RegExp(r'\[\s*(\d{1,2})\s*(?:marks?|m)?\s*\]', caseSensitive: false),
       RegExp(r'\(\s*(\d{1,2})\s*(?:marks?|m)\s*\)', caseSensitive: false),
@@ -1279,10 +1141,7 @@ $questionDigest
         if (v != null && v >= 1 && v <= 25) return v;
       }
     }
-    final sec = section.toUpperCase();
-    if (sec.contains('A') || sec.contains('I ')) return 2;
-    if (sec.contains('C') || sec.contains('III')) return 10;
-    return 5;
+    return 0;
   }
 
   String _stripTrailingMarksTag(String text) {
@@ -1379,7 +1238,17 @@ $questionDigest
     if (raw.trim().isEmpty) return const [];
     return raw
         .split(RegExp(r'[\r\n;•]+'))
-        .map((s) => s.replaceFirst(RegExp(r'^(unit|chapter|module|\d+)[\s\.\-:]+', caseSensitive: false), '').trim())
+        .map(
+          (s) => s
+              .replaceFirst(
+                RegExp(
+                  r'^(unit|chapter|module|\d+)[\s\.\-:]+',
+                  caseSensitive: false,
+                ),
+                '',
+              )
+              .trim(),
+        )
         .where((s) => s.length >= 6 && s.length <= 75)
         .toSet()
         .take(24)
@@ -1388,9 +1257,31 @@ $questionDigest
 
   Set<String> _contentTokens(String text) {
     const stop = {
-      'the', 'and', 'for', 'with', 'that', 'this', 'from', 'what', 'explain',
-      'discuss', 'write', 'short', 'note', 'notes', 'define', 'give', 'using',
-      'into', 'about', 'between', 'which', 'their', 'where', 'when', 'does',
+      'the',
+      'and',
+      'for',
+      'with',
+      'that',
+      'this',
+      'from',
+      'what',
+      'explain',
+      'discuss',
+      'write',
+      'short',
+      'note',
+      'notes',
+      'define',
+      'give',
+      'using',
+      'into',
+      'about',
+      'between',
+      'which',
+      'their',
+      'where',
+      'when',
+      'does',
     };
     return text
         .toLowerCase()
@@ -1405,109 +1296,5 @@ $questionDigest
     final inter = a.intersection(b).length;
     final union = a.union(b).length;
     return union == 0 ? 0.0 : inter / union;
-  }
-
-  String _rephraseVariant(
-    String original,
-    PaperStrategy strategy,
-    int paperIndex,
-  ) {
-    final prefix = switch (strategy) {
-      PaperStrategy.conceptualUnderstanding =>
-        'Explain the underlying chemical rationale and mechanism for: ',
-      PaperStrategy.advancedChallenging =>
-        'Critically analyze, including edge cases and stereochemical/kinetic control: ',
-      PaperStrategy.completeSyllabus =>
-        'With reference to standard syllabus principles, answer: ',
-      _ => 'Answer concisely with balanced equations / examples (Set $paperIndex): ',
-    };
-    return '$prefix$original';
-  }
-
-  String _synthesizeSyllabusQuestion({
-    required String subject,
-    required String topic,
-    required int marks,
-    required PaperStrategy strategy,
-    required bool includeNumericals,
-    required bool includeApplications,
-    required int index,
-  }) {
-    if (marks <= 3) {
-      return 'Define the core principle of $topic and give one representative $subject example.';
-    }
-    if (includeNumericals && index % 3 == 0) {
-      return 'State the governing mathematical relationship in $topic, specify all SI units, and illustrate how it is applied to solve a quantitative $subject problem.';
-    }
-    if (includeApplications && strategy == PaperStrategy.conceptualUnderstanding) {
-      return 'Explain with chemical reasoning how $topic governs selectivity or reactivity in $subject, citing at least one practical laboratory or industrial application.';
-    }
-    return 'Give a comprehensive account of $topic in $subject, including governing rules, stepwise mechanism or derivation, and key limitations.';
-  }
-
-  String _buildStructuredAnswerKey({
-    required String question,
-    required String topic,
-    required int marks,
-    required String referenceNotes,
-  }) {
-    // Ground in uploaded notes/answer keys if a relevant excerpt exists
-    String groundedExcerpt = '';
-    if (referenceNotes.isNotEmpty) {
-      final tokens = _contentTokens('$question $topic').take(4).toList();
-      for (final line in referenceNotes.split(RegExp(r'[\r\n\.]+'))) {
-        final trimmed = line.trim();
-        if (trimmed.length < 30 || trimmed.length > 260) continue;
-        final lower = trimmed.toLowerCase();
-        if (tokens.any(lower.contains)) {
-          groundedExcerpt = trimmed;
-          break;
-        }
-      }
-    }
-
-    final buf = StringBuffer()
-      ..writeln('Core Concept ($topic):')
-      ..writeln(
-        groundedExcerpt.isNotEmpty
-            ? '• Grounded Reference: $groundedExcerpt'
-            : '• State the governing chemical principle, definition, and boundary conditions clearly for $topic.',
-      )
-      ..writeln(
-        '• Key Mechanism / Derivation: Present balanced chemical equations, curved-arrow electron flow, or mathematical steps with explicit SI units.',
-      );
-    if (marks >= 5) {
-      buf.writeln(
-        '• Scope & Conclusion: Highlight stereochemical/thermodynamic control, exceptions, and one concrete synthetic or analytical application.',
-      );
-    }
-    return buf.toString().trim();
-  }
-
-  List<String> _buildSuggestedMarkingScheme({
-    required int marks,
-    required ExamQuestionType type,
-  }) {
-    if (marks <= 2) {
-      return [
-        'Core definition / direct statement: 1 mark',
-        'Correct formula, equation, or example: ${math.max(1, marks - 1)} mark(s)',
-      ];
-    }
-    if (marks <= 5) {
-      return [
-        'Principle & definition: 1 mark',
-        '${type == ExamQuestionType.numerical ? "Formula & step-by-step calculation with units" : "Stepwise explanation / mechanism"}: 2 marks',
-        'Balanced equation / diagram / example: 1 mark',
-        'Conclusion / application: ${math.max(1, marks - 4)} mark(s)',
-      ];
-    }
-    final rem = marks - 8;
-    return [
-      'Fundamental principle & classification: 2 marks',
-      'Detailed stepwise mechanism / derivation: 4 marks',
-      'Stereochemistry / energetics / balanced equations: 2 marks',
-      'Applications, limitations & exam summary: ${math.max(1, rem)} mark(s)',
-    ];
   }
 }

@@ -87,7 +87,7 @@ class _ExamIntelligenceRunnerScreenState
       builder: (ctx) => AlertDialog(
         title: const Text('Submit Practice Examination?'),
         content: Text(
-          'You have answered $answeredCount of ${widget.paper.questions.length} questions (${_markedForReview.length} marked for review).\n\nSubmit now to receive rubric-based estimated scores and suggested answers?',
+          'You have answered $answeredCount of ${widget.paper.questions.length} questions (${_markedForReview.length} marked for review).\n\nSubmit to save your responses. Marks will only be estimated when a source-verified answer key is available; otherwise, the questions are left for manual review.',
         ),
         actions: [
           TextButton(
@@ -112,8 +112,7 @@ class _ExamIntelligenceRunnerScreenState
       for (final entry in _controllers.entries)
         entry.key: entry.value.text.trim(),
     };
-    final elapsed =
-        (widget.paper.durationMinutes * 60) - _remainingSeconds;
+    final elapsed = (widget.paper.durationMinutes * 60) - _remainingSeconds;
     final engine = ExamIntelligenceEngine();
     final record = engine.evaluateAttempt(
       project: widget.project,
@@ -137,6 +136,7 @@ class _ExamIntelligenceRunnerScreenState
   Future<void> _convertWeakToFlashcards(ExamAttemptRecord record) async {
     final service = ref.read(flashcardServiceProvider);
     final weakQs = widget.paper.questions.where((q) {
+      if (!record.questionScores.containsKey(q.number)) return false;
       final score = record.questionScores[q.number] ?? 0;
       return score < q.marks * 0.65;
     }).toList();
@@ -231,7 +231,9 @@ class _ExamIntelligenceRunnerScreenState
           IconButton(
             tooltip: _paused ? 'Resume timer' : 'Pause timer',
             onPressed: () => setState(() => _paused = !_paused),
-            icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
+            icon: Icon(
+              _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 10),
@@ -255,7 +257,8 @@ class _ExamIntelligenceRunnerScreenState
                 final item = widget.paper.questions[idx];
                 final selected = idx == _activeIndex;
                 final answered =
-                    (_controllers[item.number]?.text.trim().isNotEmpty ?? false);
+                    (_controllers[item.number]?.text.trim().isNotEmpty ??
+                    false);
                 final flagged = _markedForReview.contains(item.number);
 
                 return Padding(
@@ -339,6 +342,16 @@ class _ExamIntelligenceRunnerScreenState
                           color: colors.onSurface,
                         ),
                       ),
+                      if (q.sourceRefs.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Source evidence: ${q.sourceRefs.map((source) => '${source.docFilename} · p. ${source.pageNumber} · ${source.questionNumber}').join('; ')}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                       if (q.internalChoice != null &&
                           q.internalChoice!.isNotEmpty) ...[
                         const SizedBox(height: 10),
@@ -368,8 +381,7 @@ class _ExamIntelligenceRunnerScreenState
                   maxLines: 9,
                   decoration: InputDecoration(
                     labelText: 'Your Answer (${q.number})',
-                    hintText:
-                        'Write definitions, balanced chemical equations, mechanisms, or calculations…',
+                    hintText: 'Write definitions, balanced chemical equations, mechanisms, or calculations…',
                     alignLabelWithHint: true,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -440,7 +452,9 @@ class _ExamIntelligenceRunnerScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Estimated Practice Score',
+                  record.maxMarks > 0
+                      ? 'Estimated Practice Score'
+                      : 'Practice Review',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -449,7 +463,9 @@ class _ExamIntelligenceRunnerScreenState
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${record.totalEstimatedMarks.toStringAsFixed(1)} / ${record.maxMarks} (${record.percentage.toStringAsFixed(1)}%)',
+                  record.maxMarks > 0
+                      ? '${record.totalEstimatedMarks.toStringAsFixed(1)} / ${record.maxMarks} (${record.percentage.toStringAsFixed(1)}%)'
+                      : 'Not scored',
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
@@ -458,7 +474,9 @@ class _ExamIntelligenceRunnerScreenState
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Note: Estimated AI/rubric evaluation for self-practice only — not official university grading.',
+                  record.maxMarks > 0
+                      ? 'Estimated rubric comparison for self-practice only — not official university grading.'
+                      : 'No source-verified answer key was available. Marks are withheld; compare your responses with official course materials.',
                   style: TextStyle(
                     fontSize: 11.5,
                     color: colors.onSurfaceVariant,
@@ -481,7 +499,10 @@ class _ExamIntelligenceRunnerScreenState
                       for (final t in record.weakTopics)
                         Chip(
                           visualDensity: VisualDensity.compact,
-                          label: Text(t, style: const TextStyle(fontSize: 11.5)),
+                          label: Text(
+                            t,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
                         ),
                     ],
                   ),
@@ -497,7 +518,7 @@ class _ExamIntelligenceRunnerScreenState
           ),
           const SizedBox(height: 18),
           Text(
-            'Question-Wise Rubric & Suggested Answers',
+            'Question-Wise Review & Source Answers',
             style: TextStyle(
               fontSize: 15.5,
               fontWeight: FontWeight.w800,
@@ -524,7 +545,10 @@ class _ExamIntelligenceRunnerScreenState
                           ),
                         ),
                         Text(
-                          '${(record.questionScores[q.number] ?? 0).toStringAsFixed(1)} / ${q.marks} M',
+                          record.unscoredQuestions.contains(q.number) ||
+                                  !record.questionScores.containsKey(q.number)
+                              ? 'Manual review'
+                              : '${record.questionScores[q.number]!.toStringAsFixed(1)} / ${q.marks} M',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: colors.primary,
@@ -536,7 +560,10 @@ class _ExamIntelligenceRunnerScreenState
                     Text(q.question, style: const TextStyle(fontSize: 13)),
                     const Divider(height: 18),
                     Text(
-                      'Suggested Model Answer:',
+                      q.suggestedAnswer.trim().isNotEmpty &&
+                              q.answerSourceRefs.isNotEmpty
+                          ? 'Source-Verified Answer:'
+                          : 'Manual Answer Review:',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -545,13 +572,26 @@ class _ExamIntelligenceRunnerScreenState
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      q.suggestedAnswer,
+                      q.suggestedAnswer.trim().isNotEmpty &&
+                              q.answerSourceRefs.isNotEmpty
+                          ? q.suggestedAnswer
+                          : 'No source-verified answer excerpt is available. Review against your official course materials.',
                       style: TextStyle(
                         fontSize: 12.5,
                         color: colors.onSurfaceVariant,
                         height: 1.4,
                       ),
                     ),
+                    if (q.answerSourceRefs.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Answer source: ${q.answerSourceRefs.map((source) => '${source.docFilename} · p. ${source.pageNumber} · ${source.questionNumber}').join('; ')}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -234,9 +234,7 @@ class AppController extends Notifier<AppState> {
       final overallStats = _repo.overallStats();
 
       await NotificationService.instance.resync(
-        prefs: current.profile.loggedIn
-            ? current.notificationPrefs
-            : current.notificationPrefs.copyWith(enabled: false),
+        prefs: current.notificationPrefs,
         entries: current.entries,
         events: current.events,
         reminders: current.reminders,

@@ -2,9 +2,11 @@ import 'dart:math';
 
 import 'package:chem_buddy/core/theme/app_theme.dart';
 import 'package:chem_buddy/core/theme/appearance.dart';
+import 'package:chem_buddy/core/widgets/hex_background.dart';
 import 'package:chem_buddy/core/widgets/liquid_glass.dart';
 import 'package:chem_buddy/presentation/providers/appearance_provider.dart';
 import 'package:chem_buddy/presentation/screens/appearance_screen.dart';
+import 'package:chem_buddy/presentation/widgets/profile_appearance_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,6 +35,25 @@ class _ThemeApp extends ConsumerWidget {
     ),
     home: const AppearanceScreen(),
   );
+}
+
+class _ProfileThemeApp extends ConsumerWidget {
+  const _ProfileThemeApp();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appearance = ref.watch(appearanceProvider);
+    return MaterialApp(
+      theme: AppTheme.fromAppearance(
+        appearance,
+        useGoogleFonts: false,
+        brightness: Brightness.light,
+      ),
+      home: const Scaffold(
+        body: SingleChildScrollView(child: ProfileAppearanceCard()),
+      ),
+    );
+  }
 }
 
 double contrast(Color a, Color b) {
@@ -74,12 +95,30 @@ void main() {
 
   test('Fan collection stays separate and survives saved preferences', () {
     expect(ThemePalette.all, hasLength(12));
-    expect(ThemePalette.fanCollection, hasLength(9));
+    expect(ThemePalette.fanCollection, hasLength(22));
     expect(ThemePalette.fanCollection.take(3).map((p) => p.name), [
       'Blancos',
       'Pellara',
       'RCB',
     ]);
+    expect(
+      ThemePalette.fanCollection.map((p) => p.name),
+      containsAll([
+        'BVB Yellow Wall',
+        'Kookaburra Willow',
+        'India Cricket',
+        'Liverpool',
+        'Blaugrana',
+        'Lakers Showtime',
+        'Brazil Canarinho',
+        'All Blacks',
+        'Skyline Blue',
+        'Rossoneri',
+        'Black Caps',
+        'Samurai Blue',
+        'Circuit Jade',
+      ]),
+    );
     for (final palette in ThemePalette.fanCollection) {
       expect(ThemePalette.all.any((p) => p.seed == palette.seed), isFalse);
       final restored = Appearance.decode(
@@ -131,6 +170,78 @@ void main() {
     }
   });
 
+  test('Liquid Glass card materials retain contrast over the app canvas', () {
+    for (final brightness in Brightness.values) {
+      final opaqueCanvas = AppTheme.schemeFor(
+        ThemePalette.all.first.seed,
+        brightness,
+      ).surface;
+      for (final style in [GlassStyle.soft, GlassStyle.crystal]) {
+        final theme = AppTheme.fromAppearance(
+          Appearance(glass: style),
+          useGoogleFonts: false,
+          brightness: brightness,
+        );
+        final cardSurface = Color.alphaBlend(
+          theme.cardTheme.color!,
+          opaqueCanvas,
+        );
+        expect(
+          contrast(theme.colorScheme.onSurface, cardSurface),
+          greaterThanOrEqualTo(4.5),
+          reason: '${style.name} card in ${brightness.name} mode',
+        );
+      }
+    }
+  });
+
+  testWidgets('Ambient glass backdrop is absent in Classic mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.fromAppearance(
+          const Appearance(),
+          useGoogleFonts: false,
+        ),
+        home: const HexBackground(child: SizedBox.expand()),
+      ),
+    );
+    expect(
+      find.byKey(const ValueKey('liquid-glass-atmosphere')),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.fromAppearance(
+          const Appearance(liquidGlass: false),
+          useGoogleFonts: false,
+        ),
+        home: const HexBackground(child: SizedBox.expand()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('liquid-glass-atmosphere')), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.fromAppearance(
+          const Appearance(),
+          useGoogleFonts: false,
+          highContrast: true,
+        ),
+        home: MediaQuery(
+          data: const MediaQueryData(highContrast: true),
+          child: const HexBackground(child: SizedBox.expand()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('liquid-glass-atmosphere')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'appearance survives restart and malformed preferences fall back',
     () async {
@@ -146,6 +257,7 @@ void main() {
         seed: ThemePalette.all[1].seed,
         glass: GlassStyle.crystal,
         mode: ThemeMode.light,
+        liquidGlass: false,
       );
       await container.read(appearanceProvider.notifier).apply(choice);
       container.dispose();
@@ -155,9 +267,29 @@ void main() {
       expect(container.read(appearanceProvider).seed, choice.seed);
       expect(container.read(appearanceProvider).glass, GlassStyle.crystal);
       expect(container.read(appearanceProvider).mode, ThemeMode.light);
+      expect(container.read(appearanceProvider).liquidGlass, isFalse);
       container.dispose();
     },
   );
+
+  test('three-field appearance preferences default to Liquid Glass', () async {
+    SharedPreferences.setMockInitialValues({
+      'appearance.v2': [
+        ThemePalette.all.first.seed.toARGB32().toString(),
+        GlassStyle.crystal.name,
+        ThemeMode.light.name,
+      ],
+    });
+    final storage = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [appearanceStorageProvider.overrideWithValue(storage)],
+    );
+    addTearDown(container.dispose);
+    final restored = container.read(appearanceProvider);
+    expect(restored.mode, ThemeMode.light);
+    expect(restored.glass, GlassStyle.crystal);
+    expect(restored.liquidGlass, isTrue);
+  });
 
   test('legacy preferences preserve the existing dark appearance', () async {
     SharedPreferences.setMockInitialValues({
@@ -173,6 +305,49 @@ void main() {
     addTearDown(container.dispose);
     expect(container.read(appearanceProvider).mode, ThemeMode.dark);
     expect(container.read(appearanceProvider).glass, GlassStyle.crystal);
+    expect(container.read(appearanceProvider).liquidGlass, isTrue);
+  });
+
+  testWidgets('Profile switches between Liquid Glass and standard surfaces', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final storage = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [appearanceStorageProvider.overrideWithValue(storage)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const _ProfileThemeApp(),
+      ),
+    );
+    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(
+      find.byKey(const Key('profile-liquid-glass-option')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('profile-classic-option')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('profile-classic-option')));
+    await tester.pumpAndSettle();
+
+    expect(container.read(appearanceProvider).liquidGlass, isFalse);
+    expect(storage.getStringList('appearance.v2')?.last, 'false');
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('profile-liquid-glass-option')));
+    await tester.pumpAndSettle();
+    expect(container.read(appearanceProvider).liquidGlass, isTrue);
+    expect(storage.getStringList('appearance.v2')?.last, 'true');
+    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Light, Dark and System switch actual theme brightness', (
@@ -273,6 +448,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  test(
+    'Liquid Glass themes translucent shared surfaces without affecting Classic',
+    () {
+      int alpha(Color color) => color.toARGB32() >> 24;
+      for (final brightness in Brightness.values) {
+        final liquid = AppTheme.fromAppearance(
+          const Appearance(glass: GlassStyle.crystal),
+          useGoogleFonts: false,
+          brightness: brightness,
+        );
+        expect(alpha(liquid.colorScheme.surface), lessThan(255));
+        expect(alpha(liquid.cardTheme.color!), lessThan(255));
+        expect(alpha(liquid.dialogTheme.backgroundColor!), lessThan(255));
+        expect(alpha(liquid.bottomSheetTheme.backgroundColor!), lessThan(255));
+        expect(alpha(liquid.inputDecorationTheme.fillColor!), lessThan(255));
+
+        final classic = AppTheme.fromAppearance(
+          const Appearance(liquidGlass: false),
+          useGoogleFonts: false,
+          brightness: brightness,
+        );
+        expect(alpha(classic.colorScheme.surface), 255);
+        expect(alpha(classic.cardTheme.color!), 255);
+        expect(alpha(classic.inputDecorationTheme.fillColor!), 255);
+
+        final accessible = AppTheme.fromAppearance(
+          const Appearance(),
+          useGoogleFonts: false,
+          brightness: brightness,
+          highContrast: true,
+        );
+        expect(alpha(accessible.colorScheme.surface), 255);
+        expect(alpha(accessible.cardTheme.color!), 255);
+      }
+    },
+  );
 
   testWidgets('solid and high contrast remove glass blur', (tester) async {
     for (final style in GlassStyle.values) {

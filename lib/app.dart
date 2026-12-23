@@ -31,6 +31,7 @@ class ChemBuddyApp extends ConsumerWidget {
       ),
     );
     final appearance = ref.watch(appearanceProvider);
+    final highContrast = MediaQuery.highContrastOf(context);
     Widget home;
     if (profile.loggedIn) {
       if (profile.role == 'admin') {
@@ -52,16 +53,25 @@ class ChemBuddyApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Chem Buddy by Prajwal A Kambar',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.fromAppearance(appearance, brightness: Brightness.light),
+      theme: AppTheme.fromAppearance(
+        appearance,
+        brightness: Brightness.light,
+        highContrast: highContrast,
+      ),
       darkTheme: AppTheme.fromAppearance(
         appearance,
         brightness: Brightness.dark,
+        highContrast: highContrast,
       ),
       themeMode: appearance.mode,
       themeAnimationCurve: Curves.easeInOutCubic,
       themeAnimationDuration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : const Duration(milliseconds: 360),
+      builder: (context, child) {
+        final content = child ?? const SizedBox.shrink();
+        return appearance.liquidGlass ? HexBackground(child: content) : content;
+      },
       scrollBehavior: AppTheme.scrollBehavior,
       routes: {
         '/admin/analytics': (_) => const AdminAnalyticsScreen(),

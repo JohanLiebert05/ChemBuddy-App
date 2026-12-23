@@ -28,7 +28,7 @@ enum _WorkspaceTab { overview, documents, questions, trends, probable, papers }
 
 /// ChemBuddy Exam Intelligence:
 /// Upload Previous-Year Papers, Discover Important Questions, Generate Predicted
-/// Practice Examination Papers & Answer Keys in downloadable PDF format.
+/// Historical question evidence and source-backed practice paper generation.
 class ExamIntelligenceScreen extends ConsumerStatefulWidget {
   const ExamIntelligenceScreen({super.key});
 
@@ -155,7 +155,9 @@ class _ExamIntelligenceScreenState
                     Expanded(
                       child: TextField(
                         controller: semCtrl,
-                        decoration: const InputDecoration(labelText: 'Semester'),
+                        decoration: const InputDecoration(
+                          labelText: 'Semester',
+                        ),
                       ),
                     ),
                   ],
@@ -199,8 +201,10 @@ class _ExamIntelligenceScreenState
                   controller: sylCtrl,
                   maxLines: 3,
                   decoration: const InputDecoration(
-                    labelText: 'Official Syllabus Topics (optional, one per line)',
-                    hintText: 'Pericyclic Reactions\nStereochemistry\nSpectroscopy',
+                    labelText:
+                        'Official Syllabus Topics (optional, one per line)',
+                    hintText:
+                        'Pericyclic Reactions\nStereochemistry\nSpectroscopy',
                   ),
                 ),
               ],
@@ -246,8 +250,7 @@ class _ExamIntelligenceScreenState
           university: uniCtrl.text.trim(),
           degree: degreeCtrl.text.trim(),
           semester: semCtrl.text.trim(),
-          targetYear:
-              int.tryParse(yearCtrl.text.trim()) ?? existing.targetYear,
+          targetYear: int.tryParse(yearCtrl.text.trim()) ?? existing.targetYear,
           totalMarks:
               (int.tryParse(marksCtrl.text.trim()) ?? existing.totalMarks)
                   .clamp(20, 200),
@@ -473,9 +476,6 @@ class _ExamIntelligenceScreenState
       PaperStrategy.highPriorityPredicted,
       if (remaining >= 2) PaperStrategy.historicalPattern,
     };
-    var includeNumericals = true;
-    var includeApplications = true;
-
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -558,26 +558,13 @@ class _ExamIntelligenceScreenState
                           });
                         },
                       ),
-                    const Divider(),
-                    SwitchListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text(
-                        'Include numerical / quantitative problems',
-                        style: TextStyle(fontSize: 12.5),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Papers reuse only readable questions and marks extracted from your uploads. No filler questions or model answers are generated; incomplete papers require manual review.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
                       ),
-                      value: includeNumericals,
-                      onChanged: (v) => setLocal(() => includeNumericals = v),
-                    ),
-                    SwitchListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text(
-                        'Include application-based questions',
-                        style: TextStyle(fontSize: 12.5),
-                      ),
-                      value: includeApplications,
-                      onChanged: (v) => setLocal(() => includeApplications = v),
                     ),
                   ],
                 ),
@@ -606,16 +593,13 @@ class _ExamIntelligenceScreenState
 
     setState(() {
       _busy = true;
-      _busyStatus =
-          'Generating ${selectedStrategies.length} predicted paper(s) & linked answer keys…';
+      _busyStatus = 'Assembling source-backed practice papers…';
     });
 
     try {
       final newPapers = await _engine.generatePapers(
         project: project,
         strategies: selectedStrategies.toList(),
-        includeNumericals: includeNumericals,
-        includeApplications: includeApplications,
       );
       final updated = project.copyWith(
         generatedPapers: [...project.generatedPapers, ...newPapers],
@@ -624,7 +608,7 @@ class _ExamIntelligenceScreenState
       _reloadProjects(selectId: updated.id);
       setState(() => _tab = _WorkspaceTab.papers);
       _showToast(
-        'Generated ${newPapers.length} predicted paper(s) with downloadable PDFs & answer keys!',
+        'Prepared ${newPapers.length} source-backed practice paper(s). Answers without a verified source are left for manual review.',
       );
     } catch (e) {
       _showToast(e.toString().replaceFirst('Bad state: ', ''));
@@ -680,18 +664,20 @@ class _ExamIntelligenceScreenState
   Future<void> _convertProbableToFlashcards() async {
     final project = _activeProject;
     if (project == null || project.probableQuestions.isEmpty) {
-      _showToast('Analyze at least one paper first to extract probable questions.');
+      _showToast(
+        'Analyze at least one paper first to extract probable questions.',
+      );
       return;
     }
     final service = ref.read(flashcardServiceProvider);
     final cards = project.probableQuestions.take(15).map((p) {
       return GeneratedCard(
         question: p.question,
-        answer:
-            'Key Focus (${p.topic}): ${p.reason}\nPrepare balanced equations, mechanisms, and key derivations for ${p.suggestedMarks} marks.',
+        answer: 'Manual review required. No source-verified answer excerpt is available.',
         topic: p.topic,
         subject: project.subject,
-        explanation: p.reason,
+        explanation:
+            '${p.reason}\nSources: ${p.sourceRefs.map((source) => '${source.docFilename}, p. ${source.pageNumber}, ${source.questionNumber}').join('; ')}',
         difficulty: p.priority == HistoricalPriority.veryHigh
             ? FlashcardDifficulty.hard
             : FlashcardDifficulty.medium,
@@ -700,13 +686,15 @@ class _ExamIntelligenceScreenState
     }).toList();
 
     await service.saveGeneratedSet(
-      title: '${project.subject} — Predicted Exam Deck',
+      title: '${project.subject} — Source-Backed Exam Questions',
       sourceFileName: project.examName,
       topic: project.subject,
       subject: project.subject,
       generated: cards,
     );
-    _showToast('Saved ${cards.length} probable questions into Smart Flashcards!');
+    _showToast(
+      'Saved ${cards.length} probable questions into Smart Flashcards!',
+    );
   }
 
   @override
@@ -760,11 +748,7 @@ class _ExamIntelligenceScreenState
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.science_outlined,
-                    size: 18,
-                    color: colors.primary,
-                  ),
+                  Icon(Icons.science_outlined, size: 18, color: colors.primary),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -840,48 +824,56 @@ class _ExamIntelligenceScreenState
   Widget _buildProjectListView(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     if (_projects.isEmpty) {
-      return Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: GlowCard(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.auto_graph_rounded,
-                    size: 46,
-                    color: colors.primary,
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'ChemBuddy Exam Intelligence',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: colors.onSurface,
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: GlowCard(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.auto_graph_rounded,
+                          size: 46,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'ChemBuddy Exam Intelligence',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Upload past papers to find recurring questions. Extracted questions include citations; unsupported content is omitted. Past patterns do not predict future exams.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.45,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        PrimaryButton(
+                          label: 'Create Your First Exam Project',
+                          icon: Icons.add_rounded,
+                          onPressed: () => _showProjectDialog(),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Upload 5–6 years of previous-year question papers, answer keys, notes & syllabus. Discover repeated concepts, historical marks patterns, and generate downloadable predicted exam PDFs.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.45,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  PrimaryButton(
-                    label: 'Create Your First Exam Project',
-                    icon: Icons.add_rounded,
-                    onPressed: () => _showProjectDialog(),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -946,7 +938,10 @@ class _ExamIntelligenceScreenState
                   },
                   itemBuilder: (_) => const [
                     PopupMenuItem(value: 'edit', child: Text('Edit / Rename')),
-                    PopupMenuItem(value: 'delete', child: Text('Delete Project')),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Delete Project'),
+                    ),
                   ],
                 ),
               ],
@@ -970,11 +965,23 @@ class _ExamIntelligenceScreenState
             children: [
               for (final entry in const [
                 (_WorkspaceTab.overview, 'Overview', Icons.dashboard_outlined),
-                (_WorkspaceTab.documents, 'Documents', Icons.upload_file_outlined),
+                (
+                  _WorkspaceTab.documents,
+                  'Documents',
+                  Icons.upload_file_outlined,
+                ),
                 (_WorkspaceTab.questions, 'Questions', Icons.list_alt_rounded),
                 (_WorkspaceTab.trends, 'Trends', Icons.bar_chart_rounded),
-                (_WorkspaceTab.probable, 'Probable', Icons.auto_awesome_outlined),
-                (_WorkspaceTab.papers, 'Papers & PDFs', Icons.picture_as_pdf_outlined),
+                (
+                  _WorkspaceTab.probable,
+                  'Probable',
+                  Icons.auto_awesome_outlined,
+                ),
+                (
+                  _WorkspaceTab.papers,
+                  'Papers & PDFs',
+                  Icons.picture_as_pdf_outlined,
+                ),
               ])
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
@@ -1028,7 +1035,10 @@ class _ExamIntelligenceScreenState
               const SizedBox(height: 4),
               Text(
                 '${project.university.isEmpty ? "University Examination" : project.university} · Target ${project.targetYear} · ${project.totalMarks} Marks · ${project.durationMinutes} min',
-                style: TextStyle(fontSize: 12.5, color: colors.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 14),
               Wrap(
@@ -1067,15 +1077,16 @@ class _ExamIntelligenceScreenState
                   FilledButton.icon(
                     onPressed: _busy
                         ? null
-                        : () =>
-                              _uploadDocuments(ExamDocCategory.previousYearPaper),
+                        : () => _uploadDocuments(
+                            ExamDocCategory.previousYearPaper,
+                          ),
                     icon: const Icon(Icons.upload_file_rounded, size: 17),
                     label: const Text('Upload Past Papers (PDF)'),
                   ),
                   FilledButton.tonalIcon(
                     onPressed: _busy ? null : _showGeneratePapersDialog,
                     icon: const Icon(Icons.auto_awesome_rounded, size: 17),
-                    label: const Text('Generate Predicted Papers'),
+                    label: const Text('Generate Practice Papers'),
                   ),
                 ],
               ),
@@ -1162,7 +1173,10 @@ class _ExamIntelligenceScreenState
               const SizedBox(height: 4),
               Text(
                 'Upload 5–6 years of previous-year papers, answer keys, lecture notes, and official syllabus (PDF or TXT).',
-                style: TextStyle(fontSize: 12.5, color: colors.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -1264,7 +1278,7 @@ class _ExamIntelligenceScreenState
     if (project.extractedQuestions.isEmpty) {
       return Center(
         child: Text(
-          'Upload previous-year question papers to view extracted questions & marks.',
+          'No readable numbered questions with explicit marks have been extracted yet. Unnumbered prose is not promoted to questions, and missing marks are not inferred.',
           style: TextStyle(color: colors.onSurfaceVariant),
         ),
       );
@@ -1300,7 +1314,10 @@ class _ExamIntelligenceScreenState
                     ),
                     Chip(
                       visualDensity: VisualDensity.compact,
-                      label: Text(q.topic, style: const TextStyle(fontSize: 11)),
+                      label: Text(
+                        q.topic,
+                        style: const TextStyle(fontSize: 11),
+                      ),
                     ),
                     Chip(
                       visualDensity: VisualDensity.compact,
@@ -1324,7 +1341,10 @@ class _ExamIntelligenceScreenState
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(q.text, style: const TextStyle(fontSize: 13.5, height: 1.4)),
+                Text(
+                  q.text,
+                  style: const TextStyle(fontSize: 13.5, height: 1.4),
+                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -1565,7 +1585,8 @@ class _ExamIntelligenceScreenState
                     children: [
                       Chip(
                         visualDensity: VisualDensity.compact,
-                        backgroundColor: pq.priority == HistoricalPriority.veryHigh
+                        backgroundColor:
+                            pq.priority == HistoricalPriority.veryHigh
                             ? AppColors.adaptive(
                                 context,
                                 AppColors.danger,
@@ -1613,6 +1634,16 @@ class _ExamIntelligenceScreenState
                       height: 1.35,
                     ),
                   ),
+                  if (pq.sourceRefs.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Sources: ${pq.sourceRefs.map((source) => '${source.docFilename} · p. ${source.pageNumber} · ${source.questionNumber}').join('; ')}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1636,7 +1667,7 @@ class _ExamIntelligenceScreenState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Generate Predicted Practice Question Papers',
+                'Generate Source-Backed Practice Papers',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 15.5,
@@ -1645,7 +1676,7 @@ class _ExamIntelligenceScreenState
               ),
               const SizedBox(height: 4),
               Text(
-                'Creates university-formatted, distinct practice papers with linked Answer Keys & downloadable PDFs. ${ExamIntelligenceRepository.testingPhaseNotice}',
+                'Assembles uploaded questions without rewriting them or inventing marks, choices, or answers. Source citations appear in PDFs; historical frequency is not a guarantee. ${ExamIntelligenceRepository.testingPhaseNotice}',
                 style: TextStyle(
                   fontSize: 12.5,
                   color: colors.onSurfaceVariant,
@@ -1660,7 +1691,7 @@ class _ExamIntelligenceScreenState
                   FilledButton.icon(
                     onPressed: _busy ? null : _showGeneratePapersDialog,
                     icon: const Icon(Icons.auto_awesome_rounded, size: 17),
-                    label: const Text('Generate Predicted Papers'),
+                    label: const Text('Generate Practice Papers'),
                   ),
                   if (papers.length >= 2) ...[
                     OutlinedButton.icon(
@@ -1688,7 +1719,7 @@ class _ExamIntelligenceScreenState
                         );
                       },
                       icon: const Icon(Icons.fact_check_outlined, size: 16),
-                      label: const Text('All Answer Keys PDF'),
+                      label: const Text('All Answer Availability PDFs'),
                     ),
                   ],
                 ],
@@ -1700,7 +1731,7 @@ class _ExamIntelligenceScreenState
         if (papers.isEmpty)
           GlowCard(
             child: Text(
-              'No predicted papers generated yet. Click "Generate Predicted Papers" above to create your first paper.',
+              'No source-backed papers generated yet. Upload readable numbered questions with visible marks first.',
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
           )
@@ -1778,8 +1809,9 @@ class _ExamIntelligenceScreenState
                         ),
                         OutlinedButton.icon(
                           onPressed: () {
-                            final bytes =
-                                ExamPdfGenerator.generateAnswerKeyPdf(paper);
+                            final bytes = ExamPdfGenerator.generateAnswerKeyPdf(
+                              paper,
+                            );
                             _downloadPdfBytes(
                               filename:
                                   '${paper.subject}_${paper.strategy.code}_AnswerKey.pdf',
@@ -1787,7 +1819,7 @@ class _ExamIntelligenceScreenState
                             );
                           },
                           icon: const Icon(Icons.fact_check_outlined, size: 16),
-                          label: const Text('Answer Key PDF'),
+                          label: const Text('Answer Availability PDF'),
                         ),
                         FilledButton.icon(
                           onPressed: () {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -17,33 +18,61 @@ void main() {
   AndroidFlutterLocalNotificationsPlugin.registerWith();
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const MethodChannel notificationChannel = MethodChannel('dexterous.com/flutter/local_notifications');
+  const MethodChannel notificationChannel = MethodChannel(
+    'dexterous.com/flutter/local_notifications',
+  );
   final List<MethodCall> methodCalls = [];
+  bool notificationsEnabled = true;
+  bool exactAlarmsEnabled = true;
 
   setUpAll(() async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (MethodCall methodCall) async => '.',
-    );
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('flutter_timezone'),
-      (MethodCall methodCall) async => 'UTC',
-    );
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      notificationChannel,
-      (MethodCall methodCall) async {
-        methodCalls.add(methodCall);
-        if (methodCall.method == 'initialize') return true;
-        if (methodCall.method == 'requestNotificationsPermission') return true;
-        if (methodCall.method == 'requestExactAlarmsPermission') return true;
-        if (methodCall.method == 'createNotificationChannel') return null;
-        if (methodCall.method == 'show') return null;
-        if (methodCall.method == 'zonedSchedule') return null;
-        if (methodCall.method == 'cancelAll') return null;
-        if (methodCall.method == 'cancel') return null;
-        return null;
-      },
-    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (MethodCall methodCall) async => '.',
+        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('flutter_timezone'),
+          (MethodCall methodCall) async => 'UTC',
+        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(notificationChannel, (
+          MethodCall methodCall,
+        ) async {
+          methodCalls.add(methodCall);
+          if (methodCall.method == 'initialize') {
+            return true;
+          }
+          if (methodCall.method == 'requestNotificationsPermission') {
+            return true;
+          }
+          if (methodCall.method == 'requestExactAlarmsPermission') {
+            return true;
+          }
+          if (methodCall.method == 'areNotificationsEnabled') {
+            return notificationsEnabled;
+          }
+          if (methodCall.method == 'canScheduleExactNotifications') {
+            return exactAlarmsEnabled;
+          }
+          if (methodCall.method == 'createNotificationChannel') {
+            return null;
+          }
+          if (methodCall.method == 'show') {
+            return null;
+          }
+          if (methodCall.method == 'zonedSchedule') {
+            return null;
+          }
+          if (methodCall.method == 'cancelAll') {
+            return null;
+          }
+          if (methodCall.method == 'cancel') {
+            return null;
+          }
+          return null;
+        });
     try {
       await HiveBoxes.openAll();
     } catch (_) {
@@ -53,6 +82,8 @@ void main() {
 
   setUp(() {
     methodCalls.clear();
+    notificationsEnabled = true;
+    exactAlarmsEnabled = true;
   });
 
   group('NotificationService Engine & Scheduling Tests', () {
@@ -61,13 +92,30 @@ void main() {
       await service.init();
       expect(service.ready, isTrue);
 
-      expect(NotificationService.classChannel.channelId, equals('chem_buddy_classes'));
-      expect(NotificationService.dailyChannel.channelId, equals('chem_buddy_daily'));
-      expect(NotificationService.deadlineChannel.channelId, equals('chem_buddy_deadlines'));
-      expect(NotificationService.flashcardChannel.channelId, equals('chem_buddy_flashcards'));
-      expect(NotificationService.psychologyFactChannel.channelId, equals('chem_buddy_psychology_facts'));
+      expect(
+        NotificationService.classChannel.channelId,
+        equals('chem_buddy_classes'),
+      );
+      expect(
+        NotificationService.dailyChannel.channelId,
+        equals('chem_buddy_daily'),
+      );
+      expect(
+        NotificationService.deadlineChannel.channelId,
+        equals('chem_buddy_deadlines'),
+      );
+      expect(
+        NotificationService.flashcardChannel.channelId,
+        equals('chem_buddy_flashcards'),
+      );
+      expect(
+        NotificationService.psychologyFactChannel.channelId,
+        equals('chem_buddy_psychology_facts'),
+      );
 
-      final createdChannels = methodCalls.where((c) => c.method == 'createNotificationChannel').toList();
+      final createdChannels = methodCalls
+          .where((c) => c.method == 'createNotificationChannel')
+          .toList();
       expect(createdChannels.length, equals(5));
     });
 
@@ -88,7 +136,11 @@ void main() {
         ),
       ];
 
-      final organicStats = const SubjectAttendanceStats(present: 6, absent: 4, postponed: 0); // 60.0% attendance
+      final organicStats = const SubjectAttendanceStats(
+        present: 6,
+        absent: 4,
+        postponed: 0,
+      ); // 60.0% attendance
       await service.resync(
         prefs: const NotificationPrefs(
           enabled: true,
@@ -108,20 +160,35 @@ void main() {
         overallStats: organicStats,
       );
 
-      final scheduled = methodCalls.where((c) => c.method == 'zonedSchedule').toList();
-      expect(scheduled.length, equals(2)); // 1 advance reminder + 1 class-start attendance prompt
+      final scheduled = methodCalls
+          .where((c) => c.method == 'zonedSchedule')
+          .toList();
+      expect(
+        scheduled.length,
+        equals(2),
+      ); // 1 advance reminder + 1 class-start attendance prompt
 
       // Advance reminder
-      final advanceReminder = scheduled.firstWhere((c) => c.arguments['id'] == 'slot-1'.hashCode);
+      final advanceReminder = scheduled.firstWhere(
+        (c) => c.arguments['id'] == 'slot-1'.hashCode,
+      );
       expect(advanceReminder.arguments['title'], contains('60.0%'));
       expect(advanceReminder.arguments['title'], contains('🚨'));
 
       // Class-start attendance prompt
       final promptId = 80000 + ('slot-1'.hashCode.abs() % 10000);
-      final attendancePrompt = scheduled.firstWhere((c) => c.arguments['id'] == promptId);
-      expect(attendancePrompt.arguments['title'], contains('Organic Chemistry is starting now!'));
+      final attendancePrompt = scheduled.firstWhere(
+        (c) => c.arguments['id'] == promptId,
+      );
+      expect(
+        attendancePrompt.arguments['title'],
+        contains('Organic Chemistry is starting now!'),
+      );
       expect(attendancePrompt.arguments['body'], contains('attendance'));
-      expect(attendancePrompt.arguments['payload'], contains('attendance_prompt'));
+      expect(
+        attendancePrompt.arguments['payload'],
+        contains('attendance_prompt'),
+      );
       expect(attendancePrompt.arguments['payload'], contains('CHE-501'));
 
       // Test with notifications disabled clears all
@@ -132,7 +199,9 @@ void main() {
         events: const [],
         reminders: const [],
       );
-      final cancelAll = methodCalls.where((c) => c.method == 'cancelAll').toList();
+      final cancelAll = methodCalls
+          .where((c) => c.method == 'cancelAll')
+          .toList();
       expect(cancelAll.length, greaterThan(0));
     });
 
@@ -162,7 +231,11 @@ void main() {
         ),
       ];
 
-      final organicStats = const SubjectAttendanceStats(present: 15, absent: 5, postponed: 0); // 75.0%
+      final organicStats = const SubjectAttendanceStats(
+        present: 15,
+        absent: 5,
+        postponed: 0,
+      ); // 75.0%
       await service.resync(
         prefs: const NotificationPrefs(
           enabled: true,
@@ -180,19 +253,30 @@ void main() {
         overallStats: organicStats,
       );
 
-      final scheduled = methodCalls.where((c) => c.method == 'zonedSchedule').toList();
+      final scheduled = methodCalls
+          .where((c) => c.method == 'zonedSchedule')
+          .toList();
       // Expect 7 schedules for 7 weekdays (Monday: 71001 .. Sunday: 71007)
       expect(scheduled.length, equals(7));
 
-      final mondayBriefing = scheduled.firstWhere((c) => c.arguments['id'] == 71001);
+      final mondayBriefing = scheduled.firstWhere(
+        (c) => c.arguments['id'] == 71001,
+      );
       expect(mondayBriefing.arguments['title'], contains('Monday'));
       expect(mondayBriefing.arguments['body'], contains('Organic Chemistry'));
 
-      final wednesdayBriefing = scheduled.firstWhere((c) => c.arguments['id'] == 71003);
+      final wednesdayBriefing = scheduled.firstWhere(
+        (c) => c.arguments['id'] == 71003,
+      );
       expect(wednesdayBriefing.arguments['title'], contains('Midweek'));
-      expect(wednesdayBriefing.arguments['body'], contains('Inorganic Chemistry'));
+      expect(
+        wednesdayBriefing.arguments['body'],
+        contains('Inorganic Chemistry'),
+      );
 
-      final sundayBriefing = scheduled.firstWhere((c) => c.arguments['id'] == 71007);
+      final sundayBriefing = scheduled.firstWhere(
+        (c) => c.arguments['id'] == 71007,
+      );
       expect(sundayBriefing.arguments['title'], contains('Sunday Equilibrium'));
       expect(sundayBriefing.arguments['body'], contains('Recharge'));
     });
@@ -203,17 +287,84 @@ void main() {
       methodCalls.clear();
 
       await service.sendTestNotification(
-        stats: const SubjectAttendanceStats(present: 12, absent: 8, postponed: 0),
+        stats: const SubjectAttendanceStats(
+          present: 12,
+          absent: 8,
+          postponed: 0,
+        ),
         testSubjectId: 'sub_org',
         testSubjectName: 'Organic Chemistry',
       );
       final shown = methodCalls.where((c) => c.method == 'show').toList();
       expect(shown.length, equals(1));
-      expect(shown.first.arguments['title'], contains('Organic Chemistry starts now!'));
+      expect(
+        shown.first.arguments['title'],
+        contains('Organic Chemistry starts now!'),
+      );
       expect(shown.first.arguments['payload'], contains('sub_org'));
     });
 
+    test(
+      'test notification reports when operating-system permission is blocked',
+      () async {
+        final service = NotificationService.instance;
+        await service.init();
+        notificationsEnabled = false;
+
+        await expectLater(
+          service.sendTestNotification(),
+          throwsA(isA<StateError>()),
+        );
+        expect(methodCalls.where((c) => c.method == 'show'), isEmpty);
+      },
+    );
+
+    test(
+      'resync uses inexact delivery when exact alarms are unavailable',
+      () async {
+        final service = NotificationService.instance;
+        await service.init();
+        exactAlarmsEnabled = false;
+        await service.requestPermission();
+        methodCalls.clear();
+
+        await service.resync(
+          prefs: const NotificationPrefs(
+            enabled: true,
+            classReminders: true,
+            dailyTimetable: false,
+            attendancePromptAtClassStart: false,
+            assignmentReminders: false,
+            examReminders: false,
+            studyReminders: false,
+            dailyPsychologyFact: false,
+          ),
+          entries: const [
+            TimetableEntry(
+              id: 'fallback-slot',
+              dayOfWeek: 'Monday',
+              startTime: '09:00 AM',
+              endTime: '10:00 AM',
+              subjectCode: 'CHE-101',
+              subject: 'Chemistry',
+              teacherName: '',
+            ),
+          ],
+          events: const [],
+          reminders: const [],
+        );
+
+        final scheduled = methodCalls.singleWhere(
+          (call) => call.method == 'zonedSchedule',
+        );
+        final platformSpecifics =
+            scheduled.arguments['platformSpecifics'] as Map<dynamic, dynamic>;
+        expect(platformSpecifics['scheduleMode'], 'inexactAllowWhileIdle');
+      },
+    );
+
     test('5. handleAttendanceAction saves attendance record to Hive and triggers confirmation', () async {
+      await HiveBoxes.switchAccount('guest:notification-test');
       if (Hive.isBoxOpen(HiveBoxes.attendance)) {
         await Hive.box(HiveBoxes.attendance).clear();
       }
@@ -224,6 +375,7 @@ void main() {
 
       final payload = jsonEncode({
         'type': 'attendance_prompt',
+        'account': HiveBoxes.activeAccount,
         'subjectId': 'sub_test_chem',
         'subjectName': 'Physical Chemistry',
         'slotId': 'slot_test_1',
@@ -233,7 +385,8 @@ void main() {
       methodCalls.clear();
       await NotificationService.handleAttendanceAction(
         NotificationResponse(
-          notificationResponseType: NotificationResponseType.selectedNotificationAction,
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
           actionId: 'mark_present',
           payload: payload,
         ),
@@ -243,7 +396,9 @@ void main() {
 
       if (Hive.isBoxOpen(HiveBoxes.attendance)) {
         final box = Hive.box(HiveBoxes.attendance);
-        final records = box.values.where((v) => v is Map && v['subjectId'] == 'sub_test_chem').toList();
+        final records = box.values
+            .where((v) => v is Map && v['subjectId'] == 'sub_test_chem')
+            .toList();
         expect(records.isNotEmpty, isTrue);
         final firstRecord = records.first as Map;
         expect(firstRecord['status'], equals('present'));
@@ -258,7 +413,8 @@ void main() {
       methodCalls.clear();
       await NotificationService.handleAttendanceAction(
         NotificationResponse(
-          notificationResponseType: NotificationResponseType.selectedNotificationAction,
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
           actionId: 'mark_absent',
           payload: payload,
         ),
@@ -269,49 +425,57 @@ void main() {
       expect(shownAbsent.last.arguments['title'], contains('Marked Absent'));
     });
 
-    testWidgets('6. NotificationSettingsScreen displays 8:30 AM timetable subtitle and attendance prompt switch', (tester) async {
-      tester.view.physicalSize = const Size(1080, 2400);
-      tester.view.devicePixelRatio = 2.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      '6. NotificationSettingsScreen displays 8:30 AM timetable subtitle and attendance prompt switch',
+      (tester) async {
+        tester.view.physicalSize = const Size(1080, 2400);
+        tester.view.devicePixelRatio = 2.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
 
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(
-            home: NotificationSettingsScreen(),
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: NotificationSettingsScreen()),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Notifications'), findsOneWidget);
-      expect(find.text('Enable all notifications'), findsOneWidget);
-      expect(find.text('Class reminders'), findsOneWidget);
-      expect(find.text('Class-time attendance prompt'), findsOneWidget);
-      expect(find.textContaining('8:30 AM'), findsOneWidget);
-      expect(find.text('Flashcard & study reminders'), findsOneWidget);
-      expect(find.text('Daily psychology facts'), findsOneWidget);
+        expect(find.text('Notification Studio'), findsOneWidget);
+        expect(find.text('Smart Nudges Active'), findsOneWidget);
+        expect(find.text('Class reminders'), findsOneWidget);
+        expect(find.text('1-tap attendance prompt'), findsOneWidget);
+        expect(find.textContaining('8:30 AM'), findsOneWidget);
+        expect(
+          find.text('Witty study & flashcard banter (7:30 PM)'),
+          findsOneWidget,
+        );
+        expect(find.text('Daily psychology fact (8:00 PM)'), findsOneWidget);
 
-      final buttonFinder = find.textContaining('Send Test Notification');
-      expect(buttonFinder, findsOneWidget);
+        final buttonFinder = find.text('Test Attendance');
+        await tester.scrollUntilVisible(
+          buttonFinder,
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(buttonFinder);
+        await tester.pumpAndSettle();
+        expect(buttonFinder, findsOneWidget);
 
-      await tester.tap(buttonFinder);
-      await tester.pumpAndSettle();
+        await tester.tap(buttonFinder);
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('Test notification dispatched'), findsOneWidget);
+        expect(
+          find.textContaining('Attendance test notification sent!'),
+          findsOneWidget,
+        );
 
-      final psychFinder = find.textContaining('Send Psychology Fact Now');
-      expect(psychFinder, findsOneWidget);
-
-      await tester.tap(psychFinder);
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('Psychology fact dispatched'), findsOneWidget);
-    });
+        expect(find.text('Test Psych Fact'), findsOneWidget);
+      },
+    );
 
     test('7. sendTestPsychologyFactNotification dispatches instant psychology fact with payload', () async {
       final service = NotificationService.instance;
@@ -348,7 +512,9 @@ void main() {
         reminders: const [],
       );
 
-      final scheduled = methodCalls.where((c) => c.method == 'zonedSchedule').toList();
+      final scheduled = methodCalls
+          .where((c) => c.method == 'zonedSchedule')
+          .toList();
       expect(scheduled.length, greaterThan(0));
 
       final firstFact = scheduled.first;

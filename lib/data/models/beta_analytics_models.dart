@@ -8,7 +8,12 @@ class AppVersionConfig {
   static const String packageName = 'com.chembuddy.chem_buddy';
 
   static const List<String> releaseNotes = [
-    'Maintenance release: version 3.9.10 (build 44).',
+    'Optional Liquid Glass app-wide appearance, Classic mode, and 22 fan-inspired palettes.',
+    'Fluid, spring-driven bottom navigation with refined glass highlights and transitions.',
+    'ChemDraw cleanup; reaction-product prediction remains in the standalone Reaction Predictor.',
+    'Exam Intelligence now stays grounded in uploaded sources and abstains when evidence is missing.',
+    'Local reminders respect device time zones and permissions, use inexact alarms when needed, and support guest accounts.',
+    'Removed the mascot from the PDF Library empty state.',
     'Premium translucent interface with adaptive navigation and refined visual effects.',
     'Animated 3D crystal lattice ChemBuddy emblem with a smoother launch sequence.',
     'Advanced PDF Study Viewer with page thumbnails, document outline, search, zoom, rotation, and persistent notes.',

@@ -145,7 +145,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
               Text('Fan collection', style: text.titleLarge),
               const SizedBox(height: 6),
               Text(
-                'Your teams. Your colours.',
+                '${ThemePalette.fanCollection.length} palettes from the worlds you follow.',
                 style: text.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
@@ -507,6 +507,13 @@ class _FanPaletteTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final swatches = palette.swatches.isNotEmpty
+        ? palette.swatches
+        : [palette.seed, Color.lerp(palette.seed, colors.surface, .4)!];
+    final iconColor =
+        ThemeData.estimateBrightnessForColor(swatches.first) == Brightness.light
+        ? const Color(0xDD000000)
+        : Colors.white;
     return Semantics(
       button: true,
       selected: selected,
@@ -533,9 +540,7 @@ class _FanPaletteTile extends StatelessWidget {
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: palette.name == 'Pellara'
-                              ? [palette.swatches.first, palette.swatches.last]
-                              : palette.swatches,
+                          colors: swatches,
                         ),
                         border: Border.all(color: colors.outlineVariant),
                       ),
@@ -543,12 +548,8 @@ class _FanPaletteTile extends StatelessWidget {
                         palette.emblem ??
                             (ThemePalette.isGradient(palette.seed)
                                 ? Icons.gradient_rounded
-                                : palette.name == 'Blancos'
-                                ? Icons.sports_soccer_rounded
-                                : Icons.sports_cricket_rounded),
-                        color: palette.name == 'Pellara'
-                            ? const Color(0xFF242424)
-                            : Colors.white,
+                                : Icons.palette_rounded),
+                        color: iconColor,
                         size: 23,
                       ),
                     ),
