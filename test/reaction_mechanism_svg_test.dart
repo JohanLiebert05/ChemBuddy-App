@@ -75,7 +75,7 @@ void main() {
       );
 
       expect(find.byType(ReactionMechanismsCard), findsOneWidget);
-      expect(find.text('REACTION MECHANISMS'), findsOneWidget);
+      expect(find.text('Open Mechanism Atlas'), findsOneWidget);
     });
   });
 }

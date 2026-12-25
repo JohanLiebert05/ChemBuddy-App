@@ -1,11 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 
 import 'package:chem_buddy/core/utils/attendance_math.dart';
 import 'package:chem_buddy/data/local/local_store.dart';
@@ -25,11 +25,14 @@ void main() {
   bool notificationsEnabled = true;
   bool exactAlarmsEnabled = true;
 
+  late Directory tempDir;
+
   setUpAll(() async {
+    tempDir = await Directory.systemTemp.createTemp('chembuddy_notif_test_');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'),
-          (MethodCall methodCall) async => '.',
+          (MethodCall methodCall) async => tempDir.path,
         );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -78,6 +81,12 @@ void main() {
     } catch (_) {
       // Hive path may not be available in CI — tests use in-memory mocks anyway.
     }
+  });
+
+  tearDownAll(() {
+    try {
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    } catch (_) {}
   });
 
   setUp(() {
@@ -365,9 +374,7 @@ void main() {
 
     test('5. handleAttendanceAction saves attendance record to Hive and triggers confirmation', () async {
       await HiveBoxes.switchAccount('guest:notification-test');
-      if (Hive.isBoxOpen(HiveBoxes.attendance)) {
-        await Hive.box(HiveBoxes.attendance).clear();
-      }
+      await HiveBoxes.box(HiveBoxes.attendance).clear();
       bool onAttendanceMarkedCalled = false;
       NotificationService.onAttendanceMarked = () {
         onAttendanceMarkedCalled = true;
@@ -391,18 +398,15 @@ void main() {
           payload: payload,
         ),
       );
-
       expect(onAttendanceMarkedCalled, isTrue);
 
-      if (Hive.isBoxOpen(HiveBoxes.attendance)) {
-        final box = Hive.box(HiveBoxes.attendance);
-        final records = box.values
-            .where((v) => v is Map && v['subjectId'] == 'sub_test_chem')
-            .toList();
-        expect(records.isNotEmpty, isTrue);
-        final firstRecord = records.first as Map;
-        expect(firstRecord['status'], equals('present'));
-      }
+      final box = HiveBoxes.box(HiveBoxes.attendance);
+      final records = box.values
+          .where((v) => v is Map && v['subjectId'] == 'sub_test_chem')
+          .toList();
+      expect(records.isNotEmpty, isTrue);
+      final firstRecord = records.first as Map;
+      expect(firstRecord['status'], equals('present'));
 
       final shown = methodCalls.where((c) => c.method == 'show').toList();
       expect(shown.isNotEmpty, isTrue);

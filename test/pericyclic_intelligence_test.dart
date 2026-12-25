@@ -109,7 +109,15 @@ void main() {
       await tester.pumpAndSettle();
 
       // From the StudyHubShell overview, tap the FMO Predictor card.
-      await tester.tap(find.byKey(const ValueKey('FMO Predictor')));
+      final fmoCard = find.byKey(const ValueKey('FMO Predictor'));
+      await tester.scrollUntilVisible(
+        fmoCard,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(fmoCard);
+      await tester.pumpAndSettle();
+      await tester.tap(fmoCard);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('fmo-mode-wh')), findsOneWidget);
 

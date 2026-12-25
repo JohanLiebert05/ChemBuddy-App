@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:chem_buddy/core/theme/app_theme.dart';
@@ -25,7 +24,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     try {
       await HiveBoxes.openAll();
-      await Hive.box(HiveBoxes.appTutorialState).put('completed', true);
+      await HiveBoxes.box(HiveBoxes.appTutorialState).put('completed', true);
     } catch (_) {}
   });
 
@@ -96,7 +95,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
 
       // Switch to Ask AI
-      await tester.tap(find.text('Ask AI'));
+      final nav = find.byKey(const ValueKey('main-shell-bottom-navigation'));
+      await tester.tap(
+        find.descendant(of: nav, matching: find.text('Ask AI')),
+      );
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 150));
 

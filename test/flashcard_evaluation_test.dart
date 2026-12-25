@@ -121,7 +121,7 @@ void main() {
       expect(find.text('Make sure to also state the counter-ion / salt formation.'), findsOneWidget);
 
       // Check Recommendation Badge
-      expect(find.text('✨ AI Recommendation: Good'), findsOneWidget);
+      expect(find.text('Suggested rating: Good'), findsOneWidget);
 
       // Tap Good button
       await tester.tap(find.text('Good'));

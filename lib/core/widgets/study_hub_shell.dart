@@ -307,9 +307,8 @@ class StudyHubShellState extends State<StudyHubShell>
               FeatureBannerStrip(
                 asset: _resolvedHeroAsset(),
                 fallbackIcon: widget.icon,
-                height: 128,
+                height: 112,
                 borderRadius: 20,
-                badgeLabel: widget.title,
               ),
               const SizedBox(height: 16),
               Row(

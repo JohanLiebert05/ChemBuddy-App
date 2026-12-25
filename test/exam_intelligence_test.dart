@@ -55,10 +55,14 @@ void main() {
   });
 
   tearDownAll(() async {
-    await Hive.close();
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    try {
+      await Hive.close().timeout(const Duration(seconds: 2));
+    } catch (_) {}
+    try {
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
+      }
+    } catch (_) {}
   });
 
   group('ChemBuddy Exam Intelligence — Full E2E Pipeline & 2/Day Quota', () {

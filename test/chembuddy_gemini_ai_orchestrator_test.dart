@@ -17,7 +17,7 @@ void main() {
       );
       expect(remote.requests, 1);
       expect(response.answer, contains('Online AI answer unavailable'));
-      expect(response.answer, contains('provider quota'));
+      expect(response.answer, contains('temporarily busy'));
       expect(response.answer, isNot(contains('Zero Internet Detected')));
       expect(response.answer, isNot(contains('currently running offline')));
     });

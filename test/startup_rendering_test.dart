@@ -12,6 +12,7 @@ void main() {
     var calls = 0;
     await tester.pumpWidget(
       ChemBuddyBootstrap(
+        minSplashDuration: Duration.zero,
         initialize: () {
           calls++;
           return pending.future;
@@ -19,12 +20,13 @@ void main() {
       ),
     );
     expect(find.text('ChemBuddy'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(calls, 1);
     await tester.pump(const Duration(seconds: 4));
     expect(find.text('ChemBuddy'), findsOneWidget);
     pending.complete(const MaterialApp(home: Text('Account ready')));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Account ready'), findsOneWidget);
     expect(find.text('ChemBuddy'), findsNothing);
   });
@@ -35,6 +37,7 @@ void main() {
     var attempts = 0;
     await tester.pumpWidget(
       ChemBuddyBootstrap(
+        minSplashDuration: Duration.zero,
         initialize: () async {
           if (++attempts == 1) {
             throw StateError('Storage temporarily unavailable');
@@ -44,9 +47,11 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.pump();
     expect(find.text('Unable to open your saved data.'), findsOneWidget);
     await tester.tap(find.text('Try again'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(attempts, 2);
     expect(find.text('Recovered data'), findsOneWidget);
   });

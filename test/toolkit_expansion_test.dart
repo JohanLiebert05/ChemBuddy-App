@@ -40,7 +40,7 @@ void main() {
       expect(find.textContaining('Formulation for pH'), findsOneWidget);
       expect(find.textContaining('Weigh Sodium Acetate Trihydrate'), findsOneWidget);
       expect(find.textContaining('Pipette Glacial Acetic Acid'), findsOneWidget);
-      expect(find.text('Laboratory Protocol 🧪:'), findsOneWidget);
+      expect(find.text('Laboratory Preparation:'), findsOneWidget);
     });
 
     testWidgets('Analytical Tab: HPLC Calibration Curve Plotter renders chart, regression metrics, and quantifies unknown', (tester) async {

@@ -84,7 +84,13 @@ void main() {
         final destination = find.byKey(
           const ValueKey('Chromatograms & Spectrograms'),
         );
+        await tester.scrollUntilVisible(
+          destination,
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.ensureVisible(destination);
+        await tester.pumpAndSettle();
         await tester.tap(destination);
         await tester.pumpAndSettle();
         final banner = tester.widget<Container>(

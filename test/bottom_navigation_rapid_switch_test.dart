@@ -9,7 +9,6 @@ import 'package:chem_buddy/presentation/shell/main_shell.dart';
 import 'package:chem_buddy/presentation/screens/ask_chembuddy_screen.dart';
 import 'package:chem_buddy/presentation/screens/profile_screen.dart';
 import 'package:chem_buddy/presentation/screens/resources_screen.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:chem_buddy/data/local/local_store.dart';
 
 void main() {
@@ -23,7 +22,7 @@ void main() {
         );
     try {
       await HiveBoxes.openAll();
-      await Hive.box(HiveBoxes.appTutorialState).put('completed', true);
+      await HiveBoxes.box(HiveBoxes.appTutorialState).put('completed', true);
     } catch (_) {}
   });
 

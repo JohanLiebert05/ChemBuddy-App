@@ -66,10 +66,14 @@ void main() {
   });
 
   tearDownAll(() async {
-    await Hive.close();
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    try {
+      await Hive.close().timeout(const Duration(seconds: 2));
+    } catch (_) {}
+    try {
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
+      }
+    } catch (_) {}
   });
 
   group('PDF Document Inspector & Persistent Annotations', () {
@@ -263,10 +267,18 @@ void main() {
         await tester.pump(const Duration(milliseconds: 250));
 
         expect(find.text('Intelligent Revision Queue'), findsOneWidget);
-        expect(find.text('Delete Older Cards'), findsOneWidget);
+        final deleteOlderBtn = find.text('Delete Older Cards');
+        await tester.scrollUntilVisible(
+          deleteOlderBtn,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(deleteOlderBtn);
+        await tester.pumpAndSettle();
+        expect(deleteOlderBtn, findsOneWidget);
 
         // Open Delete Older Flashcards dialog and verify live preview
-        await tester.tap(find.text('Delete Older Cards'));
+        await tester.tap(deleteOlderBtn);
         await tester.pump(const Duration(milliseconds: 250));
         expect(find.text('Delete Older Flashcards'), findsOneWidget);
         expect(find.textContaining('Preview: 1 matching card'), findsOneWidget);
@@ -275,14 +287,24 @@ void main() {
         await tester.pump(const Duration(milliseconds: 250));
 
         // Switch to Manage Cards and Analytics tabs
-        await tester.tap(find.text('Manage Cards'));
+        final manageTab = find.text('Manage Cards');
+        await tester.scrollUntilVisible(
+          manageTab,
+          -200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(manageTab);
+        await tester.pumpAndSettle();
+        await tester.tap(manageTab);
         await tester.pump(const Duration(milliseconds: 250));
         expect(
           find.text('What causes the aldehyde Fermi doublet in IR?'),
           findsOneWidget,
         );
 
-        await tester.tap(find.text('Analytics'));
+        final analyticsTab = find.text('Analytics');
+        await tester.ensureVisible(analyticsTab);
+        await tester.tap(analyticsTab);
         await tester.pump(const Duration(milliseconds: 250));
         expect(find.text('Weekly Study Activity'), findsOneWidget);
       },

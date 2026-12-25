@@ -62,7 +62,7 @@ ReactionMechanism _rxn({
           sourceLabel: steps[i].source,
           destinationLabel: steps[i].destination,
           isRadical: steps[i].radical,
-          showSecondArrow: !steps[i].radical,
+          showSecondArrow: false,
           stereoOrSelectivityTag: regioselectivity.length <= 52
               ? regioselectivity
               : stereochemistry.length <= 52

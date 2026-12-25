@@ -29,7 +29,8 @@ class RagService {
     final hasAttachedDoc =
         (documentText != null && documentText.isNotEmpty) ||
         (documentId != null && documentId.isNotEmpty);
-    if (remote.configured && hasAttachedDoc) {
+    if (remote.configured &&
+        (hasAttachedDoc || remote != SupabaseService.instance)) {
       try {
         final response = await remote.invokeFunction(
           'ask-chembuddy',

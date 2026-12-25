@@ -123,7 +123,10 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.byType(ElectronFlowDiagram), findsOneWidget);
-    expect(find.text('hydroxide lone pair → C2'), findsOneWidget);
+    expect(
+      find.textContaining('hydroxide lone pair → C2', findRichText: true),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.byTooltip('Next step'));
     await tester.tap(find.byTooltip('Next step'));
     await tester.pumpAndSettle();

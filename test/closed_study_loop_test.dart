@@ -78,8 +78,15 @@ void main() {
       expect(find.text('Read the signal.'), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'NMR');
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const ValueKey('¹H / ¹³C NMR')));
-      await tester.tap(find.byKey(const ValueKey('¹H / ¹³C NMR')));
+      final nmrCard = find.byKey(const ValueKey('¹H / ¹³C NMR'));
+      await tester.scrollUntilVisible(
+        nmrCard,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(nmrCard);
+      await tester.pumpAndSettle();
+      await tester.tap(nmrCard);
       await tester.pumpAndSettle();
       expect(find.byType(TabBarView), findsOneWidget);
       expect(find.text('NMR'), findsOneWidget);

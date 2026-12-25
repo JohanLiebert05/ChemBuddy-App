@@ -20,11 +20,11 @@ class _MemRepo {
 
 void main() {
   group('Basics of Inorganic Chemistry curriculum & solvers', () {
-    test('contains 60 unique levels across 12 chapters with 180 valid MCQs', () {
-      expect(inorganicChapters.length, 12);
-      expect(inorganicLessons.length, 60);
+    test('contains 80 unique levels across 16 chapters with 240 valid MCQs', () {
+      expect(inorganicChapters.length, 16);
+      expect(inorganicLessons.length, 80);
       final ids = inorganicLessons.map((l) => l.id).toSet();
-      expect(ids.length, 60);
+      expect(ids.length, 80);
       for (var i = 0; i < inorganicLessons.length; i++) {
         final l = inorganicLessons[i];
         expect(l.number, i + 1);
@@ -154,7 +154,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('inorganic-continue-btn')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Level 1 of 60'), findsOneWidget);
+      expect(find.text('Level 1 of 80'), findsOneWidget);
       expect(find.text('Core Idea'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

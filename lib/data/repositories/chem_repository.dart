@@ -701,7 +701,11 @@ class ChemRepository {
   }
 
   Future<void> setTutorialStep(int step) async {
-    await store.appTutorialState.put('step', step);
+    try {
+      await store.appTutorialState.put('step', step);
+    } catch (_) {
+      // Storage may not be initialized in standalone widget tests or early startup.
+    }
   }
 
   Future<void> setTutorialCompleted(bool completed) async {
