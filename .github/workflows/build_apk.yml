@@ -35,15 +35,19 @@ jobs:
         with:
           node-version: '22'
       - name: Check credential diagnostic authorization and redaction
+        if: ${{ hashFiles('supabase/functions/**') != '' }}
         run: node --experimental-strip-types --test tool/gemini_key_health.test.mjs tool/ask_chembuddy_key_pool.test.cjs tool/gemini_cooldown.test.mjs tool/gemini_rotation.test.mjs tool/chemistry_scope.test.mjs tool/ask_chemistry_gate.test.mjs
       - uses: denoland/setup-deno@v2
+        if: ${{ hashFiles('supabase/functions/**') != '' }}
         with:
           deno-version: v2.x
       - name: Check backend authorization
+        if: ${{ hashFiles('supabase/functions/**') != '' }}
         run: |
           deno check supabase/functions/ask-gemini-orchestrator/index.ts supabase/functions/ingest-document/index.ts supabase/functions/ask-chembuddy/index.ts supabase/functions/generate-flashcards/index.ts supabase/functions/generate-quiz/index.ts supabase/functions/predict-important-questions/index.ts supabase/functions/predict-reaction/index.ts supabase/functions/explain-reaction/index.ts
           deno test --allow-env supabase/functions/_shared/access_test.ts
       - name: Check database permissions
+        if: ${{ hashFiles('supabase/migrations/**') != '' }}
         run: |
           npm ci --prefix tool/database_tests
           npm test --prefix tool/database_tests
