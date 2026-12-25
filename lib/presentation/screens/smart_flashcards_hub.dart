@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/utils/title_cleaner.dart';
 import '../../core/widgets/branding/chembuddy_mascot.dart';
+import '../../core/widgets/feature_visual.dart';
 import '../../core/widgets/glow_card.dart';
 import '../../core/widgets/liquid_glass.dart';
 import '../../data/models/smart_flashcard.dart';
@@ -856,6 +857,15 @@ class _SmartFlashcardsHubState extends ConsumerState<SmartFlashcardsHub> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const FeatureBannerStrip(
+                asset: FeatureVisualAssets.flashcards,
+                fallbackIcon: Icons.style_outlined,
+                height: 108,
+                borderRadius: 15,
+                badgeLabel: 'Active Recall',
+                trailingCaption: 'Spaced repetition',
+              ),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Icon(

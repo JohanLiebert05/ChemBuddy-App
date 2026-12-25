@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/feature_visual.dart';
 import '../../core/widgets/glow_card.dart';
 import '../../core/widgets/liquid_glass.dart';
 import '../../data/models/inorganic_study.dart';
@@ -139,35 +140,15 @@ class _InorganicStudyScreenState extends State<InorganicStudyScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: colors.primaryContainer,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              'MSc Track · ${_progress.masteryTier}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: colors.onPrimaryContainer,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '${_progress.xp} XP',
-                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
+                      FeatureBannerStrip(
+                        asset: FeatureVisualAssets.inorganic,
+                        fallbackIcon: Icons.hexagon_outlined,
+                        height: 118,
+                        borderRadius: 18,
+                        badgeLabel: 'MSc Track · ${_progress.masteryTier}',
+                        trailingCaption: '${_progress.xp} XP',
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       Text(
                         'Basics of Inorganic Chemistry',
                         style: Theme.of(context).textTheme.headlineMedium,

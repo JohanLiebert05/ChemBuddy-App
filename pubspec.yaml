@@ -1,7 +1,7 @@
 name: chem_buddy
 description: Chem Buddy by Prajwal A Kambar — attendance, tests, and notes for MSc Chemistry students.
 publish_to: 'none'
-version: 3.9.12+46
+version: 3.9.13+47
 
 
 environment:
@@ -78,6 +78,7 @@ flutter:
     - assets/mechanisms/rearrangements/beckmann/
     - assets/web/
     - assets/newsletter/
+    - assets/features/
     - assets/chemistry/reactions/
     - assets/chemistry/periodic_elements.json
     - assets/chemistry/compound_structures.json

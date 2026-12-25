@@ -11,6 +11,7 @@ import '../../core/utils/attendance_math.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/animated_dashboard.dart';
 import '../../core/widgets/branding/chembuddy_logo.dart';
+import '../../core/widgets/feature_visual.dart';
 import '../../core/widgets/glow_card.dart';
 import '../../data/models/models.dart';
 import '../../data/models/smart_flashcard.dart';
@@ -324,19 +325,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             children: [
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: colors.secondaryContainer,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      Icons.auto_stories_rounded,
-                      color: colors.onSecondaryContainer,
-                      size: 20,
-                    ),
+                  const FeatureThumb(
+                    asset: FeatureVisualAssets.pdfLibrary,
+                    fallbackIcon: Icons.auto_stories_rounded,
+                    size: 54,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -625,8 +619,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             children: [
               _buildMscToolCard(
                 title: 'Chemistry Toolkit',
-                subtitle: '16 postgraduate calculators & solution builders',
+                subtitle: '16 laboratory calculators, buffers & virtual labs',
                 icon: Icons.calculate_rounded,
+                imageAsset: FeatureVisualAssets.toolkit,
                 color: colors.primary,
                 onTap: () {
                   AppHaptics.selection();
@@ -640,14 +635,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               Divider(
                 height: 1,
-                indent: 64,
+                indent: 76,
                 endIndent: 16,
                 color: colors.outlineVariant.withValues(alpha: 0.4),
               ),
               _buildMscToolCard(
                 title: 'Spectroscopy Hub',
-                subtitle: '¹H/¹³C NMR, FT-IR & mass spectrometry solver',
+                subtitle: '¹H/¹³C NMR, FT-IR, mass spec & isomer solver',
                 icon: Icons.graphic_eq_rounded,
+                imageAsset: FeatureVisualAssets.spectroscopy,
                 color: AppColors.adaptive(context, AppColors.accentCyan),
                 onTap: () {
                   AppHaptics.selection();
@@ -661,14 +657,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               Divider(
                 height: 1,
-                indent: 64,
+                indent: 76,
                 endIndent: 16,
                 color: colors.outlineVariant.withValues(alpha: 0.4),
               ),
               _buildMscToolCard(
                 title: 'Pericyclic Rules & FMO',
-                subtitle: 'Woodward-Hoffmann, electrocyclic & cycloadditions',
+                subtitle: 'Woodward–Hoffmann symmetry & 3D orbital overlap',
                 icon: Icons.all_inclusive_rounded,
+                imageAsset: FeatureVisualAssets.pericyclic,
                 color: colors.tertiary,
                 onTap: () {
                   AppHaptics.selection();
@@ -682,14 +679,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               Divider(
                 height: 1,
-                indent: 64,
+                indent: 76,
                 endIndent: 16,
                 color: colors.outlineVariant.withValues(alpha: 0.4),
               ),
               _buildMscToolCard(
                 title: 'Exam Mode & Rubrics',
-                subtitle: '2M, 5M & 10M university model answers',
+                subtitle: '2M, 5M & 10M structured university answers',
                 icon: Icons.school_rounded,
+                imageAsset: FeatureVisualAssets.examIntel,
                 color: AppColors.adaptive(context, AppColors.accentGold),
                 onTap: () {
                   AppHaptics.selection();
@@ -1101,6 +1099,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     required String title,
     required String subtitle,
     required IconData icon,
+    required String imageAsset,
     required Color color,
     required VoidCallback onTap,
   }) {
@@ -1111,17 +1110,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           child: Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: color, size: 19),
+              FeatureThumb(
+                asset: imageAsset,
+                fallbackIcon: icon,
+                size: 48,
+                borderRadius: 13,
+                accentColor: color,
               ),
               const SizedBox(width: 14),
               Expanded(

@@ -11,6 +11,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/feature_visual.dart';
 import '../../core/widgets/glow_card.dart';
 import '../../core/widgets/liquid_glass.dart';
 import '../../data/models/exam_intelligence_models.dart';
@@ -839,12 +840,14 @@ class _ExamIntelligenceScreenState
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.auto_graph_rounded,
-                          size: 46,
-                          color: colors.primary,
+                        const FeatureBannerStrip(
+                          asset: FeatureVisualAssets.examIntel,
+                          fallbackIcon: Icons.auto_graph_rounded,
+                          height: 122,
+                          borderRadius: 16,
+                          badgeLabel: 'Archival Paper Analysis',
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         Text(
                           'ChemBuddy Exam Intelligence',
                           textAlign: TextAlign.center,
@@ -895,17 +898,11 @@ class _ExamIntelligenceScreenState
             }),
             child: Row(
               children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.school_outlined,
-                    color: colors.onPrimaryContainer,
-                  ),
+                const FeatureThumb(
+                  asset: FeatureVisualAssets.examIntel,
+                  fallbackIcon: Icons.school_outlined,
+                  size: 48,
+                  borderRadius: 14,
                 ),
                 const SizedBox(width: 14),
                 Expanded(

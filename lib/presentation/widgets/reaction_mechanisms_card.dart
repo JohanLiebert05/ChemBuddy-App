@@ -3,6 +3,7 @@ import '../../core/widgets/expressive_motion.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/feature_visual.dart';
 import '../../core/widgets/glow_card.dart';
 import '../screens/reaction_mechanism_screen.dart';
 
@@ -51,17 +52,11 @@ class ReactionMechanismsCard extends StatelessWidget {
         onTap: () => _openMechanisms(context),
         child: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: colors.secondaryContainer,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                Icons.science_rounded,
-                size: 18,
-                color: colors.onSecondaryContainer,
-              ),
+            const FeatureThumb(
+              asset: FeatureVisualAssets.mechanisms,
+              fallbackIcon: Icons.science_rounded,
+              size: 48,
+              borderRadius: 13,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -70,12 +65,11 @@ class ReactionMechanismsCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'REACTION MECHANISMS',
+                    'Reaction Mechanisms',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      fontSize: 10.5,
-                      letterSpacing: 0.8,
-                      color: colors.primary,
+                      fontSize: 13.5,
+                      color: colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -83,7 +77,7 @@ class ReactionMechanismsCard extends StatelessWidget {
                     'Interactive curved-arrow pathways & transition states',
                     style: TextStyle(
                       color: colors.onSurfaceVariant,
-                      fontSize: 12.5,
+                      fontSize: 12,
                       height: 1.35,
                     ),
                   ),
@@ -105,52 +99,27 @@ class ReactionMechanismsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: colors.secondaryContainer,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  Icons.science_rounded,
-                  size: 22,
-                  color: colors.onSecondaryContainer,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'REACTION MECHANISMS',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 10.5,
-                        letterSpacing: 0.9,
-                        color: colors.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Curved-Arrow Atlas',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                        letterSpacing: -0.3,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          const FeatureBannerStrip(
+            asset: FeatureVisualAssets.mechanisms,
+            fallbackIcon: Icons.science_rounded,
+            height: 110,
+            borderRadius: 16,
+            badgeLabel: 'Curved-Arrow Atlas',
+            trailingCaption: '73+ verified mechanisms',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Text(
-            'Explore core MSc reaction mechanisms with step-by-step electron flow, transition states, and synthetic scope.',
+            'Curved-Arrow Atlas',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+              letterSpacing: -0.35,
+              color: colors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Step-by-step electron flow, lone pairs, transition states, and 3D product models.',
             style: TextStyle(
               color: colors.onSurfaceVariant,
               fontSize: 13,

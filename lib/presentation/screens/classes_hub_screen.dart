@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/app_error_boundary.dart';
+import '../../core/widgets/feature_visual.dart';
 import '../../core/widgets/glow_card.dart';
 import '../../data/models/timetable_entry.dart';
 import '../../data/services/timetable_parser_service.dart';
@@ -376,6 +377,15 @@ class _ClassesHubScreenState extends ConsumerState<ClassesHubScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const FeatureBannerStrip(
+            asset: FeatureVisualAssets.classes,
+            fallbackIcon: Icons.calendar_today_rounded,
+            height: 92,
+            borderRadius: 12,
+            badgeLabel: 'Academic Timetable',
+            trailingCaption: 'Lectures · Labs · Attendance',
+          ),
+          const SizedBox(height: 10),
           Row(
             children: [
               Icon(

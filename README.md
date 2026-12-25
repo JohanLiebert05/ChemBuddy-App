@@ -27,7 +27,7 @@ Additional documentation lives in [USER_MANUAL.md](USER_MANUAL.md), [RELEASE_NOT
 
 ### Study Tracks & Interactive Labs
 - **Basics of Organic Chemistry (60 levels)** — short offline lessons, worked examples, timed practice, and progress tracking.
-- **Basics of Inorganic Chemistry (60 levels)** — 12 chapters from quantum numbers and VSEPR up to CFT, organometallics, Wade's rules, EPR, and Mössbauer spectroscopy, paired with an interactive workbench (CFSE calculator, 18-electron rule, Wade cluster classifier, and point-group reference).
+- **Basics of Inorganic Chemistry (80 levels)** — 16 chapters from quantum numbers, VSEPR, main-group trends, and solid-state crystal lattices up to CFT, organometallics, Ellingham metallurgy, MO diagrams, Wade's rules, EPR, and Mössbauer spectroscopy, paired with interactive 3D models and a smart workbench (CFSE calculator, 18-electron rule, Wade cluster classifier, and point-group reference).
 - **Curious & Intuition Lab** — visual motion-based playgrounds and 30 "what happens next?" chemistry challenges.
 
 ### Exam Intelligence
@@ -132,3 +132,9 @@ ChemBuddy only requests permissions tied to active features:
 - **PDF & Documents:** `pdfx`, `syncfusion_flutter_pdf`, `file_picker`, `share_plus`
 - **Charts & Math:** `fl_chart`, `flutter_math_fork`, `flutter_svg`, `flutter_markdown`
 - **Mobile Utilities:** `google_mlkit_text_recognition`, `flutter_local_notifications`, `speech_to_text`, `webview_flutter`
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright © 2026 Prajwal A Kambar.

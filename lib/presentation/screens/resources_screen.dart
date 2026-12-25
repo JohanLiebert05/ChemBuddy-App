@@ -6,8 +6,10 @@ import 'package:intl/intl.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/haptics.dart';
+import '../../core/widgets/feature_visual.dart';
 import '../../core/widgets/glow_card.dart';
 import '../../core/widgets/liquid_glass.dart';
+import '../../data/models/inorganic_study.dart';
 import '../../data/models/models.dart';
 import '../../data/models/pdf_study_models.dart';
 import '../../data/models/reaction_models.dart';
@@ -40,7 +42,7 @@ import '../../data/services/newsletter_curious_catalog.dart';
 
 enum LibrarySection {
   study('Study Mode', Icons.school_outlined, '60 organic levels · saved progress & streaks'),
-  inorganicStudy('Inorganic Track', Icons.hexagon_outlined, '60 inorganic levels · basics to MSc + smart tools'),
+  inorganicStudy('Inorganic Track', Icons.hexagon_outlined, '80 inorganic levels · basics to MSc + workbenches'),
   curious('Curious', Icons.lightbulb_outline_rounded, 'Questions worth exploring · interactive motion labs'),
   intuition('Intuition Lab', Icons.bolt_rounded, 'What happens next? · interactive micro-experiments'),
   newsletter('Newsletter', Icons.newspaper_rounded, 'World news, 18 CURIOUS reads & Indian journals'),
@@ -206,7 +208,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
                       countStr = '60 Levels';
                       break;
                     case LibrarySection.inorganicStudy:
-                      countStr = '60 Levels';
+                      countStr = '$kInorganicLessonCount Levels';
                       break;
                     case LibrarySection.curious:
                       countStr = '60 Questions';
@@ -573,42 +575,29 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Icon(
-                          Icons.hexagon_outlined,
-                          color: Theme.of(context).colorScheme.onPrimaryContainer,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Basics of Inorganic Chemistry',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              '60 levels · 12 chapters · CFSE, 18e⁻, Wade & Point Groups',
-                              style: TextStyle(
-                                fontSize: 12.2,
-                                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  const FeatureBannerStrip(
+                    asset: FeatureVisualAssets.inorganic,
+                    fallbackIcon: Icons.hexagon_outlined,
+                    height: 120,
+                    borderRadius: 18,
+                    badgeLabel: 'Inorganic Track',
+                    trailingCaption: '80 levels · 16 chapters',
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Basics of Inorganic Chemistry',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '80 levels across 16 chapters · VSEPR, CFT, solid-state lattices, Ellingham, MO diagrams & 3D structures.',
+                    style: TextStyle(
+                      fontSize: 12.8,
+                      height: 1.4,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   FilledButton.icon(
@@ -632,31 +621,20 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: colors.primaryContainer,
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: Icon(
-                          Icons.bolt_rounded,
-                          color: colors.onPrimaryContainer,
-                          size: 21,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'What Happens Next? · Intuition Lab',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ),
-                    ],
+                  FeatureBannerStrip(
+                    asset: FeatureVisualAssets.intuitionLab,
+                    fallbackIcon: Icons.bolt_rounded,
+                    height: 120,
+                    borderRadius: 18,
+                    badgeLabel: 'Intuition Lab',
+                    trailingCaption: '${intuitionExperiments.length} experiments',
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
+                  Text(
+                    'What Happens Next? · Intuition Lab',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 6),
                   Text(
                     '${intuitionExperiments.length} motion-driven micro-experiments across bench tests, NMR D₂O shakes, stereoelectronic locks and chemoselectivity duels.',
                     style: TextStyle(
@@ -688,31 +666,20 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: colors.secondaryContainer,
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: Icon(
-                          Icons.newspaper_rounded,
-                          color: colors.onSecondaryContainer,
-                          size: 21,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'ChemBuddy Newsletter',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ),
-                    ],
+                  FeatureBannerStrip(
+                    asset: FeatureVisualAssets.newsletter,
+                    fallbackIcon: Icons.newspaper_rounded,
+                    height: 120,
+                    borderRadius: 18,
+                    badgeLabel: 'ChemBuddy Newsletter',
+                    trailingCaption: '${curiousReads.length} CURIOUS reads',
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
+                  Text(
+                    'ChemBuddy Newsletter',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 6),
                   Text(
                     'Chemistry Around the World from credible publishers plus ${curiousReads.length} original CURIOUS deep reads with chemical perspectives, formulas, and references.',
                     style: TextStyle(
@@ -739,6 +706,15 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
           else if (_currentSection == LibrarySection.pdfs)
             const PdfLibraryScreen(embedded: true)
           else if (_currentSection == LibrarySection.periodicTable) ...[
+            const FeatureBannerStrip(
+              asset: FeatureVisualAssets.periodicTable,
+              fallbackIcon: Icons.grid_view_rounded,
+              height: 112,
+              borderRadius: 20,
+              badgeLabel: 'Periodic Table',
+              trailingCaption: '118 elements · offline trends',
+            ),
+            const SizedBox(height: 12),
             Card(
               child: ListTile(
                 leading: const Icon(Icons.science_outlined),
@@ -761,6 +737,15 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const FeatureBannerStrip(
+                    asset: FeatureVisualAssets.compounds,
+                    fallbackIcon: Icons.bubble_chart_outlined,
+                    height: 116,
+                    borderRadius: 18,
+                    badgeLabel: 'Compound Reference',
+                    trailingCaption: '156 offline compounds',
+                  ),
+                  const SizedBox(height: 14),
                   Text(
                     'Compound reference',
                     style: Theme.of(context).textTheme.titleLarge,
@@ -1222,27 +1207,22 @@ class _ReactionLibrarySectionState extends State<_ReactionLibrarySection> {
       children: [
         // Hero Card: Organic Reaction Predictor & Mechanism Viewer
         GlowCard(
-          borderColor: const Color(0xFF38BDF8).withValues(alpha: 0.5),
+          borderColor: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.45),
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const FeatureBannerStrip(
+                asset: FeatureVisualAssets.chemdraw,
+                fallbackIcon: Icons.bolt_rounded,
+                height: 112,
+                borderRadius: 15,
+                badgeLabel: 'Structure Drafting & Synthesis',
+                trailingCaption: 'ChemDraw · Predictor',
+              ),
+              const SizedBox(height: 14),
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary
-                          .withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.bolt_rounded,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1250,8 +1230,8 @@ class _ReactionLibrarySectionState extends State<_ReactionLibrarySection> {
                         Text(
                           'Reaction Predictor & Mechanism Viewer',
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15.5,
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
@@ -1578,14 +1558,24 @@ class _SmartToolsHubState extends State<_SmartToolsHub> {
 
         const SizedBox(height: 16),
 
-        // RECENTLY USED
+        const FeatureBannerStrip(
+          asset: FeatureVisualAssets.toolkit,
+          fallbackIcon: Icons.calculate_rounded,
+          height: 110,
+          borderRadius: 18,
+          badgeLabel: 'Laboratory & Analytical Suite',
+          trailingCaption: '16 offline calculators',
+        ),
+        const SizedBox(height: 16),
+
+        // Quick shortcuts
         Text(
-          'RECENTLY USED',
+          'Quick shortcuts',
           style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
-            letterSpacing: 0.6,
+            letterSpacing: 0.1,
           ),
         ),
         const SizedBox(height: 8),
@@ -1666,14 +1656,14 @@ class _SmartToolsHubState extends State<_SmartToolsHub> {
 
         const SizedBox(height: 16),
 
-        // FREQUENTLY USED
+        // Featured tools
         Text(
-          'FREQUENTLY USED',
+          'Featured tools',
           style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
-            letterSpacing: 0.6,
+            letterSpacing: 0.1,
           ),
         ),
         const SizedBox(height: 8),
@@ -1819,7 +1809,7 @@ class _SmartToolsHubState extends State<_SmartToolsHub> {
             title: 'Gibbs Free Energy (ΔG = ΔH - TΔS)',
             subtitle: 'Spontaneity analysis, enthalpy, entropy & temperature dependence',
             icon: Icons.local_fire_department,
-            iconColor: Colors.deepOrangeAccent,
+            iconColor: Theme.of(context).colorScheme.tertiary,
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -1859,7 +1849,7 @@ class _SmartToolsHubState extends State<_SmartToolsHub> {
             title: 'Beer-Lambert & Photon Energy (E = hν)',
             subtitle: 'Spectrophotometric absorbance A = ε·c·l and photon transitions',
             icon: Icons.lightbulb_outline,
-            iconColor: Colors.tealAccent,
+            iconColor: Theme.of(context).colorScheme.secondary,
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -1911,7 +1901,7 @@ class _SmartToolsHubState extends State<_SmartToolsHub> {
             title: 'FT-IR Diagnostic Bands & 1H/13C NMR Tables',
             subtitle: 'Carbonyl frequencies, fingerprint region, chemical shift ranges',
             icon: Icons.table_chart,
-            iconColor: Colors.lightGreenAccent,
+            iconColor: Theme.of(context).colorScheme.secondary,
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const SpectroscopyHubScreen()),
@@ -1972,7 +1962,7 @@ class _SmartToolsHubState extends State<_SmartToolsHub> {
             title: 'MSc University Syllabus Browser',
             subtitle: 'Official semester units, core papers, elective modules & references',
             icon: Icons.menu_book,
-            iconColor: Colors.tealAccent,
+            iconColor: Theme.of(context).colorScheme.secondary,
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const SyllabusBrowserScreen()),
@@ -2187,20 +2177,11 @@ class _QuizzesAndMasteryTab extends ConsumerWidget {
         },
         child: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.adaptive(
-                  context,
-                  AppColors.accentGold,
-                ).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                Icons.school_rounded,
-                color: AppColors.adaptive(context, AppColors.accentGold),
-                size: 20,
-              ),
+            const FeatureThumb(
+              asset: FeatureVisualAssets.examIntel,
+              fallbackIcon: Icons.school_rounded,
+              size: 48,
+              borderRadius: 12,
             ),
             const SizedBox(width: 12),
             Expanded(

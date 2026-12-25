@@ -1378,7 +1378,7 @@ class _PdfQuizScreenState extends ConsumerState<PdfQuizScreen> {
                           label: Text(
                             _generatingWeakQuiz
                                 ? 'Generating Targeted Quiz...'
-                                : '🎯 Practice Weak Topics',
+                                : 'Practice Weak Topics',
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 14,

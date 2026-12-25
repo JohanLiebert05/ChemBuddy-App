@@ -730,7 +730,7 @@ class _PredictImportantQuestionsScreenState
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        '⚡ Cached Analysis',
+                        'Saved Analysis',
                         style: TextStyle(
                           fontSize: 11,
                           color: AppColors.adaptive(context, AppColors.success),
@@ -832,10 +832,14 @@ class _PredictImportantQuestionsScreenState
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        t.importance == 'very_high' ? '🔥 ' : '📌 ',
-                        style: const TextStyle(fontSize: 12),
+                      Icon(
+                        t.importance == 'very_high'
+                            ? Icons.trending_up_rounded
+                            : Icons.bookmark_border_rounded,
+                        size: 14,
+                        color: tagColor,
                       ),
+                      const SizedBox(width: 5),
                       Text(
                         t.topic,
                         style: const TextStyle(
@@ -1016,7 +1020,7 @@ class _PredictedQuestionCardState extends State<_PredictedQuestionCard> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      '🔥 HIGH PROBABILITY',
+                      'High Frequency',
                       style: TextStyle(
                         color: AppColors.adaptive(context, AppColors.danger),
                         fontSize: 10,

@@ -7,6 +7,7 @@ import '../../core/chemistry/spectroscopy_structure_svg.dart';
 import '../../core/chemistry/spectrum_svg_renderer.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/chemistry_markdown_view.dart';
+import '../../core/widgets/feature_visual.dart';
 import '../../data/services/spectral_peak_input.dart';
 import '../../data/services/spectroscopy_evidence_guide.dart';
 import '../../data/services/spectroscopy_isomer_engine.dart';
@@ -380,24 +381,15 @@ class _SpectroscopySolverWorkspaceState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Icon(Icons.graphic_eq_rounded, color: colors.primary),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'SPECTRAL WORKBENCH',
-                              style: TextStyle(
-                                color: colors.primary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.5,
-                              ),
-                            ),
-                          ),
-                        ],
+                      const FeatureBannerStrip(
+                        asset: FeatureVisualAssets.spectroscopy,
+                        fallbackIcon: Icons.graphic_eq_rounded,
+                        height: 112,
+                        borderRadius: 18,
+                        badgeLabel: 'Spectroscopy',
+                        trailingCaption: 'NMR · FT-IR · Mass Spec · Isomers',
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       Text(
                         'From signals to structure.',
                         style: Theme.of(context).textTheme.headlineSmall

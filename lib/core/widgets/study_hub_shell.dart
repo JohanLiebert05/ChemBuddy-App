@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../utils/haptics.dart';
 import 'expressive_motion.dart';
+import 'feature_visual.dart';
 import 'hex_background.dart';
 import 'liquid_glass.dart';
 
@@ -36,6 +37,7 @@ class StudyHubShell extends StatefulWidget {
     this.actions = const [],
     this.onSecretSearch,
     this.onEmblemLongPress,
+    this.heroAsset,
   });
   final String title;
   final String headline;
@@ -48,6 +50,7 @@ class StudyHubShell extends StatefulWidget {
   final List<Widget> actions;
   final VoidCallback? onSecretSearch;
   final VoidCallback? onEmblemLongPress;
+  final String? heroAsset;
   @override
   State<StudyHubShell> createState() => StudyHubShellState();
 }
@@ -262,6 +265,22 @@ class StudyHubShellState extends State<StudyHubShell>
     );
   }
 
+  String _resolvedHeroAsset() {
+    if (widget.heroAsset != null) return widget.heroAsset!;
+    final lower = widget.title.toLowerCase();
+    if (lower.contains('spectro')) return FeatureVisualAssets.spectroscopy;
+    if (lower.contains('pericyclic') || lower.contains('fmo')) {
+      return FeatureVisualAssets.pericyclic;
+    }
+    if (lower.contains('toolkit')) return FeatureVisualAssets.toolkit;
+    if (lower.contains('exam')) return FeatureVisualAssets.examIntel;
+    if (lower.contains('periodic')) return FeatureVisualAssets.periodicTable;
+    if (lower.contains('compound') || lower.contains('peptide')) {
+      return FeatureVisualAssets.compounds;
+    }
+    return FeatureVisualAssets.organic;
+  }
+
   Widget _overviewBody(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
@@ -281,33 +300,45 @@ class StudyHubShellState extends State<StudyHubShell>
         LiquidGlassContainer(
           borderRadius: 30,
           blurSigma: 12,
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Semantics(
-                label: '${widget.title} emblem',
-                onLongPress: widget.onEmblemLongPress,
-                child: SpringPress(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
+              FeatureBannerStrip(
+                asset: _resolvedHeroAsset(),
+                fallbackIcon: widget.icon,
+                height: 128,
+                borderRadius: 20,
+                badgeLabel: widget.title,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Semantics(
+                    label: '${widget.title} emblem',
                     onLongPress: widget.onEmblemLongPress,
-                    child: Container(
-                      padding: const EdgeInsets.all(13),
-                      decoration: BoxDecoration(
-                        color: colors.primaryContainer,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Icon(
-                        widget.icon,
-                        color: colors.onPrimaryContainer,
-                        size: 29,
+                    child: SpringPress(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onLongPress: widget.onEmblemLongPress,
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: colors.primaryContainer,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            widget.icon,
+                            color: colors.onPrimaryContainer,
+                            size: 22,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 14),
               Text(
                 widget.headline,
                 style: text.headlineMedium?.copyWith(

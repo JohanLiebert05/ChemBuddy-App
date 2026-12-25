@@ -6,6 +6,7 @@ import '../../core/widgets/glow_card.dart';
 import '../../data/models/beta_analytics_models.dart';
 import '../../data/services/beta_analytics_service.dart';
 import '../providers/app_providers.dart';
+import 'app_license_screen.dart';
 
 /// Optional Beta Tester Feedback, Privacy Opt-Out & Version Release Notes screen.
 class BetaFeedbackScreen extends ConsumerStatefulWidget {
@@ -235,6 +236,46 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                 await BetaAnalyticsService.instance.setAnalyticsEnabled(v);
                 setState(() => _analyticsEnabled = v);
               },
+            ),
+          ),
+          const SizedBox(height: 14),
+          GlowCard(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const AppLicenseScreen(),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.gavel_rounded, color: colors.primary, size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Software License & Open-Source Notices',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      Text(
+                        'MIT License · Copyright © 2026 Prajwal A Kambar',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: colors.onSurfaceVariant,
+                ),
+              ],
             ),
           ),
         ],

@@ -1,25 +1,25 @@
-/// Current ChemBuddy Beta Release metadata (kept in sync with pubspec.yaml).
+import '../../core/constants/app_identity.dart';
+
+/// Current ChemBuddy Beta Release metadata (kept in sync with pubspec.yaml & AppIdentity).
 class AppVersionConfig {
   const AppVersionConfig._();
 
-  static const String versionName = '3.9.10';
-  static const int buildNumber = 44;
+  static const String versionName = AppIdentity.version;
+  static const int buildNumber = AppIdentity.buildNumber;
   static const bool isBeta = true;
   static const String packageName = 'com.chembuddy.chem_buddy';
 
   static const List<String> releaseNotes = [
-    'Optional Liquid Glass app-wide appearance, Classic mode, and 22 fan-inspired palettes.',
-    'Fluid, spring-driven bottom navigation with refined glass highlights and transitions.',
-    'ChemDraw cleanup; reaction-product prediction remains in the standalone Reaction Predictor.',
-    'Exam Intelligence now stays grounded in uploaded sources and abstains when evidence is missing.',
-    'Local reminders respect device time zones and permissions, use inexact alarms when needed, and support guest accounts.',
-    'Removed the mascot from the PDF Library empty state.',
-    'Premium translucent interface with adaptive navigation and refined visual effects.',
-    'Animated 3D crystal lattice ChemBuddy emblem with a smoother launch sequence.',
+    'Editorial studio photography across every major feature, hub, and library section with DPR-optimized offline rendering.',
+    'Refined human-authored interface copy and calmer visual hierarchy throughout Home, Library, Spectroscopy, and Tools.',
+    'Optional Liquid Glass app-wide appearance, Classic mode, 22 fan-inspired palettes, and fluid bottom navigation.',
+    'Expanded Organic Reaction Atlas (73+ curated mechanisms) with full-screen 2D vector diagrams, speed controls, and 3D product views.',
+    'Expanded Basics of Inorganic Chemistry (80 levels across 16 chapters) with MO, Ellingham, and solid-state diagrams plus 3D models.',
+    'Deterministic Spectroscopy Isomer Explorer across 54 verified isomers with contradiction checks and 1-tap ChemDraw launch.',
+    'Faster ChemBuddy AI responses for everyday chemistry questions and crash-safe timezone-aware daily notifications.',
     'Advanced PDF Study Viewer with page thumbnails, document outline, search, zoom, rotation, and persistent notes.',
-    'Intelligent Smart Flashcards with 8 chemistry formats, 6 study modes, spaced-repetition analytics, and cleanup tools.',
-    'ChemBuddy Exam Intelligence: analyze past question papers, identify recurring topics, and export practice exam PDFs.',
-    'Basics of Inorganic Chemistry (60 levels with CFSE, 18-electron, and Wade workbenches) plus ChemBuddy Journal.',
+    'Smart Flashcards with 8 chemistry card formats, 6 study modes, spaced-repetition analytics, and archive/cleanup controls.',
+    'Exam Intelligence: analyze past question papers with strict source citations and export practice exam PDFs.',
   ];
 
   static const List<String> knownIssues = [

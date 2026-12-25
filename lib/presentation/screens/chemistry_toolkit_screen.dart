@@ -2747,7 +2747,7 @@ class _HendersonHasselbalchCalculatorState
           ),
           const SizedBox(height: 12),
           Text(
-            'Laboratory Protocol 🧪:',
+            'Laboratory Preparation:',
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.bold,

@@ -943,7 +943,7 @@ class _PdfStudyHubScreenState extends ConsumerState<PdfStudyHubScreen>
             children: [
               GlowCard(
                 child: Text(
-                  '💡 Ask any question about this PDF. ChemBuddy uses this document as the single authoritative source of truth. If a concept is not present in these notes, ChemBuddy will inform you clearly.',
+                  'Ask any question about this PDF. Answers stay strictly grounded in these notes; if a concept is not covered in the document, ChemBuddy will let you know clearly.',
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12.5,

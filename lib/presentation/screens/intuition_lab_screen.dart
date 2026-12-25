@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/expressive_motion.dart';
+import '../../core/widgets/feature_visual.dart';
 import '../../core/widgets/glow_card.dart';
 import '../../core/widgets/liquid_glass.dart';
 import '../../data/services/intuition_lab_catalog.dart';
@@ -188,6 +189,15 @@ class _IntuitionLabScreenState extends State<IntuitionLabScreen>
         body: ListView(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
           children: [
+            FeatureBannerStrip(
+              asset: FeatureVisualAssets.intuitionLab,
+              fallbackIcon: Icons.bolt_rounded,
+              height: 114,
+              borderRadius: 18,
+              badgeLabel: 'Bench & Mechanism Micro-Labs',
+              trailingCaption: '${intuitionExperiments.length} experiments',
+            ),
+            const SizedBox(height: 14),
             Text(
               'What happens next?',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -1233,7 +1243,7 @@ class _IntuitionMotionPainter extends CustomPainter {
         );
         _drawLabel(
           canvas,
-          'Ag⁰ Mirror ✨',
+          'Ag⁰ Mirror',
           Offset(cx, size.height * 0.52),
           color: colors.primary,
           fontSize: 10.5,

@@ -1,11 +1,11 @@
-# ChemBuddy 3.9.12 by Prajwal A Kambar
+# ChemBuddy 3.9.13 by Prajwal A Kambar
 
-- **Unified 3.9.10 + 3.9.11 Stable Release**: Combines optional Liquid Glass & Classic appearance modes, **22 fan-inspired palettes**, and the fluid iOS-style Liquid Glass bottom navigation bar with the complete Master Chemistry Upgrade.
-- **Expanded Organic Reaction Library (73+ Mechanisms)**: Enlarged textbook 2D SVGs, fullscreen pinch-to-zoom lightbox, speed controls (0.5×–2×), and animated 2e⁻ / 1e⁻ fishhook electron-flow arrows across Substitution, Elimination, Addition, Redox, Carbonyl, Aromatic (EAS), and Named Rearrangements.
-- **Inorganic Chemistry Expanded to 80 Levels (16 Chapters)**: Added Main-Group Chemistry & Fajan's Rules, Transition & Inner Transition Elements (Lanthanides/Actinides), Solid State & Crystal Lattices, Qualitative/Volumetric Analysis, Ellingham Diagrams, MO Energy-Level Diagrams, 6 new scientific schematics, and interactive 3D structure inspection.
-- **Zero-Hallucination Spectroscopy Hub & Isomer Explorer**: Deterministic constitutional & stereochemical isomer ranking across 54 verified isomers (14 core formulas), automatic spectral contradiction detection, Nitrogen Rule & halogen isotope checks, and 1-tap ChemDraw launch.
-- **Faster ChemBuddy AI Replies**: Direct low-latency routing for standard chemistry queries, mode-tuned output budgets for Quick/Simple/2M answers, and normalized instant reply caching.
-- **Reliable Notifications & Exam Intelligence**: Device timezone auto-detection, exact-to-inexact alarm fallback, standardized non-overlapping daily timings (8:00 AM briefing, 10:15 AM Sem 1/3 subject nudge, 8:00 PM witty study banter), cleaner ChemDraw tool dock, and evidence-grounded Exam Intelligence.
+- **Editorial Visual Craft**: Added cohesive studio macro photography across Organic & Inorganic Study Mode, Curious, Intuition Lab, Spectroscopy, Pericyclic & FMO, Chemistry Toolkit, Reaction Atlas, Flashcards, PDF Library, Periodic Table, ChemDraw, Exam Intelligence, and Classes — DPR-cached offline under 1 MB total.
+- **Refined Human Typography & Copy**: Removed synthetic all-caps labels, neon accent clashes, and decorative emoji clutter across feature cards and tool hubs for a calm, production-grade aesthetic across all 22 fan themes, Liquid Glass, and Classic modes.
+- **Expanded Organic Reaction Library (73+ Mechanisms)**: Enlarged textbook 2D SVGs, fullscreen pinch-to-zoom lightbox, speed controls (0.5×–2×), and animated 2e⁻ / 1e⁻ fishhook electron-flow arrows across all 7 organic reaction classes.
+- **Inorganic Chemistry Track (80 Levels · 16 Chapters)**: Main-Group & Fajan's Rules, d/f-Block & Lanthanides, Solid State & Crystal Defects, Qualitative/Volumetric Analysis, Ellingham Diagrams, MO Energy-Level Diagrams, 6 new scientific schematics, and interactive 3D structure inspection.
+- **Deterministic Spectroscopy Hub & Isomer Explorer**: Constitutional & stereochemical isomer ranking across 54 verified isomers (14 core formulas), automatic spectral contradiction checks, Nitrogen Rule & halogen isotope patterns, and 1-tap ChemDraw launch.
+- **Faster ChemBuddy AI & Reliable Notifications**: Direct low-latency routing for standard chemistry questions, mode-tuned output budgets, device timezone auto-detection, exact-to-inexact alarm fallback, and non-overlapping daily study schedules.
 
 - The Library now includes a searchable offline periodic table with all 118 elements, property views and a temperature control that illustrates approximate states.
 - The Chemistry Toolkit includes three virtual labs covering solution dilution, metal density and acid-base titration.

@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/haptics.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/feature_visual.dart';
 import '../../core/widgets/glow_card.dart';
 import '../../data/models/library_models.dart';
 import '../../data/models/models.dart';
@@ -70,6 +71,15 @@ class _PdfLibraryScreenState extends ConsumerState<PdfLibraryScreen> {
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
           ),
         if (!widget.embedded) const SizedBox(height: 12),
+        const FeatureBannerStrip(
+          asset: FeatureVisualAssets.pdfLibrary,
+          fallbackIcon: Icons.picture_as_pdf_outlined,
+          height: 108,
+          borderRadius: 18,
+          badgeLabel: 'Coursework & Monographs',
+          trailingCaption: 'Reader · Outline · Notes',
+        ),
+        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,

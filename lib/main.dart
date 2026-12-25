@@ -8,6 +8,7 @@ import 'app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'presentation/providers/appearance_provider.dart';
+import 'presentation/screens/app_license_screen.dart';
 import 'core/widgets/app_error_boundary.dart';
 import 'core/widgets/branding/chembuddy_logo.dart';
 import 'data/local/local_store.dart';
@@ -17,6 +18,7 @@ import 'data/services/beta_analytics_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerChemBuddyLicense();
 
   // 1. Intercept Flutter framework render and layout errors with in-theme error card
   FlutterError.onError = (FlutterErrorDetails details) {

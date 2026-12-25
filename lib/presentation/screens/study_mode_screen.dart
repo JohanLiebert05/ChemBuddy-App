@@ -10,6 +10,7 @@ import 'inorganic_study_screen.dart';
 import '../../data/models/inorganic_study.dart';
 import '../../data/services/inorganic_progress_repository.dart';
 
+import '../../core/widgets/feature_visual.dart';
 import '../../core/widgets/glow_card.dart';
 import '../widgets/organic_study_background.dart';
 import '../../core/widgets/liquid_glass.dart';
@@ -120,71 +121,13 @@ class _OrganicStudyEntrypointsState extends State<OrganicStudyEntrypoints> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.secondaryContainer,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.local_fire_department_rounded,
-                              size: 14,
-                              color: colors.onSecondaryContainer,
-                            ),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                'Study Mode',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.onSecondaryContainer,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              '5–20 min · offline',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.end,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: colors.onSurfaceVariant,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 18,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                const FeatureBannerStrip(
+                  asset: FeatureVisualAssets.organic,
+                  fallbackIcon: Icons.local_fire_department_rounded,
+                  height: 112,
+                  borderRadius: 17,
+                  badgeLabel: 'Study Mode',
+                  trailingCaption: '5–20 min · offline',
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -234,71 +177,13 @@ class _OrganicStudyEntrypointsState extends State<OrganicStudyEntrypoints> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.primaryContainer,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.hexagon_outlined,
-                              size: 14,
-                              color: colors.onPrimaryContainer,
-                            ),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                'MSc Track · ${_inorgProgress.masteryTier}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.onPrimaryContainer,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'Smart tools · offline',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.end,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: colors.onSurfaceVariant,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 18,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                FeatureBannerStrip(
+                  asset: FeatureVisualAssets.inorganic,
+                  fallbackIcon: Icons.hexagon_outlined,
+                  height: 112,
+                  borderRadius: 17,
+                  badgeLabel: 'MSc Track · ${_inorgProgress.masteryTier}',
+                  trailingCaption: 'Smart tools · offline',
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -309,7 +194,7 @@ class _OrganicStudyEntrypointsState extends State<OrganicStudyEntrypoints> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'From quantum numbers & VSEPR to CFT, Wade’s rules, EPR & Mössbauer.',
+                  'From quantum numbers & VSEPR to CFT, solid-state lattices, Ellingham & MO diagrams.',
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
@@ -322,7 +207,7 @@ class _OrganicStudyEntrypointsState extends State<OrganicStudyEntrypoints> {
                   child: LinearProgressIndicator(
                     value: _inorgProgress.completed == 0
                         ? 0.03
-                        : (_inorgProgress.completed / 60).clamp(0.0, 1.0),
+                        : (_inorgProgress.completed / kInorganicLessonCount).clamp(0.0, 1.0),
                     minHeight: 5,
                     backgroundColor: colors.surfaceContainerHighest,
                     color: colors.tertiary,
@@ -330,7 +215,7 @@ class _OrganicStudyEntrypointsState extends State<OrganicStudyEntrypoints> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${_inorgProgress.completed} of 60 levels · ${_inorgProgress.streak(DateTime.now())} day streak',
+                  '${_inorgProgress.completed} of $kInorganicLessonCount levels · ${_inorgProgress.streak(DateTime.now())} day streak',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -348,18 +233,10 @@ class _OrganicStudyEntrypointsState extends State<OrganicStudyEntrypoints> {
             onTap: () => _open(true),
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: colors.tertiaryContainer,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(
-                    Icons.lightbulb_outline_rounded,
-                    size: 20,
-                    color: colors.onTertiaryContainer,
-                  ),
+                const FeatureThumb(
+                  asset: FeatureVisualAssets.curious,
+                  fallbackIcon: Icons.lightbulb_outline_rounded,
+                  size: 56,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -400,18 +277,10 @@ class _OrganicStudyEntrypointsState extends State<OrganicStudyEntrypoints> {
             onTap: _openIntuitionLab,
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(
-                    Icons.bolt_rounded,
-                    size: 20,
-                    color: colors.onPrimaryContainer,
-                  ),
+                const FeatureThumb(
+                  asset: FeatureVisualAssets.intuitionLab,
+                  fallbackIcon: Icons.bolt_rounded,
+                  size: 56,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -478,18 +347,10 @@ class _OrganicStudyEntrypointsState extends State<OrganicStudyEntrypoints> {
             ),
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: colors.secondaryContainer,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(
-                    Icons.newspaper_rounded,
-                    size: 20,
-                    color: colors.onSecondaryContainer,
-                  ),
+                const FeatureThumb(
+                  asset: FeatureVisualAssets.newsletter,
+                  fallbackIcon: Icons.newspaper_rounded,
+                  size: 56,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -556,18 +417,10 @@ class _OrganicStudyEntrypointsState extends State<OrganicStudyEntrypoints> {
             ),
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(
-                    Icons.auto_graph_rounded,
-                    size: 20,
-                    color: colors.onPrimaryContainer,
-                  ),
+                const FeatureThumb(
+                  asset: FeatureVisualAssets.examIntel,
+                  fallbackIcon: Icons.auto_graph_rounded,
+                  size: 56,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -796,6 +649,15 @@ class _StudyModeScreenState extends State<StudyModeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const FeatureBannerStrip(
+                    asset: FeatureVisualAssets.organic,
+                    fallbackIcon: Icons.school_outlined,
+                    height: 118,
+                    borderRadius: 18,
+                    badgeLabel: 'Organic Curriculum',
+                    trailingCaption: '60 structured levels',
+                  ),
+                  const SizedBox(height: 14),
                   Text(
                     'Basics of Organic Chemistry',
                     style: Theme.of(context).textTheme.headlineSmall
@@ -1090,6 +952,15 @@ class _CuriousScreenState extends State<CuriousScreen> {
                     ],
                   ),
                   const SizedBox(height: 8),
+                  const FeatureBannerStrip(
+                    asset: FeatureVisualAssets.curious,
+                    fallbackIcon: Icons.lightbulb_outline_rounded,
+                    height: 116,
+                    borderRadius: 18,
+                    badgeLabel: 'Curious Collection',
+                    trailingCaption: 'Interactive motion labs',
+                  ),
+                  const SizedBox(height: 14),
                   Text('${topics.length} questions · offline motion collection'),
                   const SizedBox(height: 4),
                   const Text(

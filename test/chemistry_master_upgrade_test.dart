@@ -1,9 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xml/xml.dart';
 
+import 'package:chem_buddy/core/constants/app_identity.dart';
 import 'package:chem_buddy/core/theme/appearance.dart';
 import 'package:chem_buddy/core/theme/app_theme.dart';
+import 'package:chem_buddy/core/widgets/feature_visual.dart';
+import 'package:chem_buddy/data/models/beta_analytics_models.dart';
 import 'package:chem_buddy/data/models/inorganic_study.dart';
 import 'package:chem_buddy/data/remote/notification_service.dart';
 import 'package:chem_buddy/data/services/expanded_organic_reactions.dart';
@@ -13,6 +18,7 @@ import 'package:chem_buddy/data/services/inorganic_curriculum.dart';
 import 'package:chem_buddy/data/services/reaction_3d_database.dart';
 import 'package:chem_buddy/data/services/reaction_mechanism_service.dart';
 import 'package:chem_buddy/data/services/spectroscopy_isomer_engine.dart';
+import 'package:chem_buddy/presentation/screens/app_license_screen.dart';
 import 'package:chem_buddy/presentation/widgets/inorganic_study_diagram.dart';
 import 'package:chem_buddy/presentation/widgets/mechanism_step_viewer.dart';
 import 'package:chem_buddy/presentation/widgets/spectroscopy_solver_workspace.dart';
@@ -312,6 +318,96 @@ void main() {
       expect(NotificationService.wittyStudyBanter.length, greaterThanOrEqualTo(10));
       final sem1Banter = NotificationService.buildMissingSubjectsBanter(1);
       expect(sem1Banter.title, contains('1st Sem'));
+    });
+  });
+
+  group('v3.9.13 Editorial Feature Visuals & Version Consistency', () {
+    test('AppVersionConfig matches v3.9.13 build 47 and all 14 bespoke feature assets exist', () {
+      expect(AppIdentity.version, '3.9.13');
+      expect(AppIdentity.buildNumber, 47);
+      expect(AppVersionConfig.versionName, '3.9.13');
+      expect(AppVersionConfig.buildNumber, 47);
+
+      const assets = [
+        FeatureVisualAssets.organic,
+        FeatureVisualAssets.inorganic,
+        FeatureVisualAssets.curious,
+        FeatureVisualAssets.intuitionLab,
+        FeatureVisualAssets.examIntel,
+        FeatureVisualAssets.spectroscopy,
+        FeatureVisualAssets.toolkit,
+        FeatureVisualAssets.pericyclic,
+        FeatureVisualAssets.mechanisms,
+        FeatureVisualAssets.flashcards,
+        FeatureVisualAssets.pdfLibrary,
+        FeatureVisualAssets.periodicTable,
+        FeatureVisualAssets.chemdraw,
+        FeatureVisualAssets.classes,
+        FeatureVisualAssets.newsletter,
+        FeatureVisualAssets.compounds,
+      ];
+      for (final path in assets) {
+        final file = File(path);
+        expect(file.existsSync(), isTrue, reason: 'Missing feature asset: $path');
+        expect(file.lengthSync(), greaterThan(20 * 1024), reason: 'Asset too small: $path');
+      }
+    });
+
+    testWidgets('FeatureThumb and FeatureBannerStrip render cleanly in Dark and Light themes', (tester) async {
+      for (final theme in [
+        AppTheme.dark,
+        AppTheme.fromAppearance(const Appearance(mode: ThemeMode.light)),
+      ]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: const Scaffold(
+              body: Column(
+                children: [
+                  FeatureThumb(
+                    asset: FeatureVisualAssets.organic,
+                    fallbackIcon: Icons.science_outlined,
+                  ),
+                  SizedBox(height: 12),
+                  FeatureBannerStrip(
+                    asset: FeatureVisualAssets.spectroscopy,
+                    fallbackIcon: Icons.graphic_eq_rounded,
+                    badgeLabel: 'Spectroscopy',
+                    trailingCaption: 'NMR · FT-IR',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('Root LICENSE exists and AppLicenseScreen renders MIT License cleanly', (tester) async {
+      final licenseFile = File('LICENSE');
+      expect(licenseFile.existsSync(), isTrue);
+      expect(licenseFile.readAsStringSync(), contains('MIT License'));
+      expect(licenseFile.readAsStringSync(), contains('Prajwal A Kambar'));
+
+      registerChemBuddyLicense();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: const AppLicenseScreen(),
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('MIT Software License'), findsOneWidget);
+      expect(find.textContaining('Prajwal A Kambar'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('open-oss-licenses-btn')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.byKey(const ValueKey('open-oss-licenses-btn')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

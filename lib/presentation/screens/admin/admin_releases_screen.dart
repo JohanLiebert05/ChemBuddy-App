@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/constants/app_identity.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/glow_card.dart';
 import '../../../core/widgets/liquid_glass.dart';
@@ -86,7 +87,7 @@ class _AdminReleasesScreenState extends ConsumerState<AdminReleasesScreen> {
   }
 
   Future<void> _uploadNewApkDialog() async {
-    final vNameCtrl = TextEditingController(text: '3.6.1-beta.1');
+    final vNameCtrl = TextEditingController(text: AppIdentity.version);
     final vCodeCtrl = TextEditingController(
       text: '${_policy.latestVersionCode + 1}',
     );
